@@ -33,10 +33,10 @@ describe("store review adapters", () => {
     expect(JSON.stringify(r)).not.toContain("Kıvanç");
   });
 
-  it("Hepsiburada: store-wide star counts and pagination", () => {
+  it("Hepsiburada: store-wide star counts (no paging: the site pages client-side)", () => {
     const html = `x="\\"starCounts\\":{\\"1\\":{\\"star\\":1,\\"starCount\\":221},\\"2\\":{\\"star\\":2,\\"starCount\\":18},\\"3\\":{\\"star\\":3,\\"starCount\\":39},\\"4\\":{\\"star\\":4,\\"starCount\\":145},\\"5\\":{\\"star\\":5,\\"starCount\\":3417}}"`;
     expect(hepsiburadaAdapter.summary!(html)).toEqual({ totalRatings: 3840, averageRating: 4.7, starCounts: { "1": 221, "2": 18, "3": 39, "4": 145, "5": 3417 } });
-    expect(hepsiburadaAdapter.pageUrl!("https://www.hepsiburada.com/x-pm-HBC1-yorumlari", 2)).toBe("https://www.hepsiburada.com/x-pm-HBC1-yorumlari?sayfa=2");
+    expect(hepsiburadaAdapter.pageUrl).toBeUndefined();
   });
 
   it("Trendyol: store-wide rating score", () => {

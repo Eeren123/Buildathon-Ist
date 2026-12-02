@@ -103,11 +103,8 @@ export const hepsiburadaAdapter: StoreReviewAdapter = {
     u.pathname = u.pathname.replace(/\/+$/, "").replace(/-yorumlari$/, "") + "-yorumlari";
     return u.toString();
   },
-  pageUrl(reviewUrl, page) {
-    const u = new URL(reviewUrl);
-    u.searchParams.set("sayfa", String(page));
-    return u.toString();
-  },
+  // No pageUrl: "?sayfa=N" returns the same server-rendered reviews (paging happens client-side),
+  // so extra pages would only cost credits. The store-wide star counts still cover every rating.
   summary(html) {
     const plain = html.replace(/\\"/g, '"');
     const counts = /"starCounts"\s*:\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/.exec(plain);
