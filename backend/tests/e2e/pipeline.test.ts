@@ -55,6 +55,12 @@ describe("Seller flow", () => {
     expect(v.customerInsights!.reviewCount).toBe(4);
     expect(v.customerInsights!.topLiked[0]).toMatchObject({ feature: "batarya ömrü", mentions: 2 });
     expect(v.customerInsights!.topComplaints[0]).toMatchObject({ feature: "gece kamerası", mentions: 2 });
+    // chart data
+    expect(v.customerInsights!.ratingDistribution).toEqual({ "1": 0, "2": 1, "3": 1, "4": 1, "5": 1 });
+    expect(v.customerInsights!.averageRating).toBe(3.5);
+    expect(v.customerInsights!.reviewsBySource).toEqual({ S1: 2, S2: 2 });
+    expect(v.customerInsights!.aspectBreakdown[0]).toMatchObject({ category: "performance", negative: 2 });
+    expect(v.customerInsights!.likedRanked.map((f) => f.feature)).toContain("batarya ömrü");
 
     // grounding: invented refs are removed; unverified items dropped
     const decision = v.decision as Record<string, unknown>;

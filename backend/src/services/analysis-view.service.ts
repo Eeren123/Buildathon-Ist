@@ -76,6 +76,13 @@ export interface AnalysisView {
     topLiked: FeatureAggregate[];
     topComplaints: FeatureAggregate[];
     recurringProblems: FeatureAggregate[];
+    /** Chart data (all counts computed by the backend). */
+    likedRanked: FeatureAggregate[];
+    complaintsRanked: FeatureAggregate[];
+    aspectBreakdown: { category: string; positive: number; negative: number; neutral: number }[];
+    ratingDistribution: Record<"1" | "2" | "3" | "4" | "5", number>;
+    averageRating: number | null;
+    reviewsBySource: Record<string, number>;
     synthesis: CustomerSynthesis | null;
     notes: string[];
   } | null;
@@ -109,11 +116,23 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
   if (!job) return null;
   const cp = (job.checkpoints ?? {}) as Record<string, unknown>;
   const collected = cp.collected as
-    | { product?: Record<string, unknown>; reviews?: { ref: string; sourceRef: string }[]; questions?: { ref: string; sourceRef: string }[] }
+    | { product?: Record<string, unknown>; reviews?: { ref: string; sourceRef: string; rating: number | null }[]; questions?: { ref: string; sourceRef: string }[] }
     | undefined;
   const resolved = collected?.product;
   const evidenceSources: Record<string, string> = {};
   for (const r of [...(collected?.reviews ?? []), ...(collected?.questions ?? [])]) evidenceSources[r.ref] = r.sourceRef;
+  const ratingDistribution = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 } as Record<"1" | "2" | "3" | "4" | "5", number>;
+  const reviewsBySource: Record<string, number> = {};
+  const ratings: number[] = [];
+  for (const r of collected?.reviews ?? []) {
+    reviewsBySource[r.sourceRef] = (reviewsBySource[r.sourceRef] ?? 0) + 1;
+    if (typeof r.rating === "number" && r.rating >= 1 && r.rating <= 5) {
+      ratings.push(r.rating);
+      const star = String(Math.round(r.rating)) as keyof typeof ratingDistribution;
+      ratingDistribution[star] += 1;
+    }
+  }
+  const averageRating = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 100) / 100 : null;
   const market = job.resultMarket as { stats: MarketStats; commentary: MarketCommentary | null; notes: string[] } | null;
   const customer = job.resultCustomer as { aggregates: CustomerAggregates; synthesis: CustomerSynthesis | null; notes: string[] } | null;
   const pdf = job.reports.find((r) => r.format === "pdf");
@@ -197,6 +216,14 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
           topLiked: customer.aggregates.topLiked,
           topComplaints: customer.aggregates.topComplaints,
           recurringProblems: customer.aggregates.recurringProblems,
+          likedRanked: (customer.aggregates.likedRanked ?? []).slice(0, 8),
+          complaintsRanked: (customer.aggregates.complaintsRanked ?? []).slice(0, 8),
+          aspectBreakdown: Object.entries(customer.aggregates.categoryCounts ?? {})
+            .map(([category, c]) => ({ category, positive: c.positive, negative: c.negative, neutral: c.neutral }))
+            .sort((a, b) => b.positive + b.negative + b.neutral - (a.positive + a.negative + a.neutral)),
+          ratingDistribution,
+          averageRating,
+          reviewsBySource,
           synthesis: customer.synthesis,
           notes: customer.notes,
         }

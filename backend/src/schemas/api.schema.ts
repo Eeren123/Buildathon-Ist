@@ -187,6 +187,14 @@ export const analysisResult = z
         topLiked: z.array(feature),
         topComplaints: z.array(feature),
         recurringProblems: z.array(feature),
+        likedRanked: z.array(feature).openapi({ description: "Up to 8 praised features ranked by number of distinct reviews (chart data)" }),
+        complaintsRanked: z.array(feature).openapi({ description: "Up to 8 complaints ranked by number of distinct reviews (chart data)" }),
+        aspectBreakdown: z
+          .array(z.object({ category: z.enum(ASPECT_CATEGORIES), positive: z.number().int(), negative: z.number().int(), neutral: z.number().int() }))
+          .openapi({ description: "Aspect mentions per category and polarity, most-mentioned first (chart data)" }),
+        ratingDistribution: z.object({ "1": z.number().int(), "2": z.number().int(), "3": z.number().int(), "4": z.number().int(), "5": z.number().int() }),
+        averageRating: z.number().nullable().openapi({ description: "Mean star rating of collected reviews that carry a rating" }),
+        reviewsBySource: z.record(z.string(), z.number().int()).openapi({ description: "Collected review count per source ref (S<n>)" }),
         synthesis: z
           .object({
             likedFeatures: z.array(ranked),

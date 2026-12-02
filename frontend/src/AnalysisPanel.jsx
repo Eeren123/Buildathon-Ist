@@ -1,5 +1,6 @@
 import { EvidenceLinks } from "./EvidenceLinks.jsx";
 import { formatPrice, publicUrl } from "./product-detail.js";
+import { AspectChart, FeatureCharts, PriceStrip, RatingChart, SentimentChart } from "./InsightCharts.jsx";
 
 const stockLabels = {
   in_stock: "Stokta",
@@ -59,31 +60,35 @@ function Listings({ listings, index }) {
 
 function CustomerVoice({ insights, index, finished }) {
   const synthesis = insights?.synthesis;
-  const groups = [
-    { title: "En çok övülenler", items: synthesis?.likedFeatures?.length ? synthesis.likedFeatures : insights?.topLiked },
-    { title: "En sık şikâyetler", items: synthesis?.complaints?.length ? synthesis.complaints : insights?.topComplaints },
-    { title: "Satın alma öncesi sorular", items: synthesis?.preSaleQuestions },
-  ];
+  const liked = insights?.likedRanked?.length ? insights.likedRanked : insights?.topLiked;
+  const complaints = insights?.complaintsRanked?.length ? insights.complaintsRanked : insights?.topComplaints;
+  const questions = synthesis?.preSaleQuestions ?? [];
+  const hasData = (insights?.reviewCount ?? 0) > 0 || questions.length > 0;
 
   return (
     <section className="detail-section">
       <h2>Müşteri sesi</h2>
-      {groups.some((group) => group.items?.length) ? (
-        <div className="voice-groups">
-          {groups.map(({ title, items }) => (
-            <section key={title} className="voice-group">
-              <h3>{title}</h3>
-              {items?.length ? <ul>{items.slice(0, 3).map((item, i) => (
-                <li key={i}>
-                  <strong>{item.title ?? item.feature}</strong>
-                  {item.detail && <p>{item.detail}</p>}
-                  <EvidenceLinks references={item.evidence} index={index} />
-                </li>
-              ))}</ul> : <p className="detail-muted">Bu grupta içgörü bulunamadı.</p>}
-            </section>
-          ))}
+      {hasData ? (
+        <div className="viz-grid">
+          <SentimentChart distribution={insights?.sentimentDistribution} />
+          <RatingChart distribution={insights?.ratingDistribution} average={insights?.averageRating} />
+          <AspectChart breakdown={insights?.aspectBreakdown} />
+          <FeatureCharts liked={liked} complaints={complaints} index={index} />
+          <section className="voice-group">
+            <h3>Satın alma öncesi sorular</h3>
+            {questions.length ? <ul>{questions.slice(0, 3).map((item, i) => (
+              <li key={i}>
+                <strong>{item.title}</strong>
+                {item.detail && <p>{item.detail}</p>}
+                <EvidenceLinks references={item.evidence} index={index} />
+              </li>
+            ))}</ul> : <p className="detail-muted">Kaynaklarda müşteri sorusu bulunamadı.</p>}
+          </section>
+          {Number.isFinite(insights?.reviewCount) && (
+            <p className="viz-note">{insights.reviewCount} müşteri yorumu analiz edildi. Sayılar, aynı konudan bahseden farklı yorumların sayısıdır.</p>
+          )}
         </div>
-      ) : <p className="detail-muted">{finished ? "Bu analizde müşteri içgörüsü bulunamadı." : "Yorumlar ve sorular bekleniyor."}</p>}
+      ) : <p className="detail-muted">{finished ? "Bu analizde müşteri yorumu toplanamadı." : "Yorumlar ve sorular bekleniyor."}</p>}
     </section>
   );
 }
@@ -97,7 +102,7 @@ export function AnalysisPanel({ snapshot, index, finished }) {
     <div className="detail-stack">
       <section className="detail-section">
         <h2>Pazar fiyatı ve stok</h2>
-        <PriceRange market={market} />
+        {market?.priceStatistics ? <PriceStrip snapshot={snapshot} /> : <PriceRange market={market} />}
         {listings.length
           ? <Listings listings={listings} index={index} />
           : <p className="detail-muted">{finished ? "Aynı varyanta ait doğrulanmış teklif bulunamadı." : "Mağaza teklifleri bekleniyor."}</p>}
