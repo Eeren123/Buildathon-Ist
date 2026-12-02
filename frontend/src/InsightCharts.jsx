@@ -49,14 +49,14 @@ export function SentimentChart({ distribution }) {
   );
 }
 
-export function RatingChart({ distribution, average }) {
+export function RatingChart({ distribution, average, scope }) {
   const [bind, tooltip] = useTooltip();
   const { rows, total, max } = ratingRows(distribution);
   if (!total) return null;
   return (
     <figure className="viz">
       <figcaption className="viz-title">
-        Yıldız dağılımı {Number.isFinite(average) && <span>ortalama {average.toLocaleString("tr-TR")} / 5 · {total} puanlı yorum</span>}
+        Yıldız dağılımı {Number.isFinite(average) && <span>ortalama {average.toLocaleString("tr-TR")} / 5 · {total.toLocaleString("tr-TR")} {scope ?? "puanlı yorum"}</span>}
       </figcaption>
       <div className="viz-bars">
         {rows.map((r) => (
@@ -65,7 +65,7 @@ export function RatingChart({ distribution, average }) {
             <span className="viz-bar-track">
               {r.count > 0 && <span className="viz-bar single" style={{ width: `${(r.count / max) * 100}%` }} {...bind(`${r.star} yıldız: ${r.count} yorum`)} />}
             </span>
-            <span className="viz-bar-value">{r.count}</span>
+            <span className="viz-bar-value">{r.count.toLocaleString("tr-TR")}</span>
           </div>
         ))}
       </div>

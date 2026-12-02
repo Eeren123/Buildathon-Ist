@@ -64,6 +64,13 @@ function CustomerVoice({ insights, index, finished }) {
   const liked = insights?.likedRanked?.length ? insights.likedRanked : insights?.topLiked;
   const complaints = insights?.complaintsRanked?.length ? insights.complaintsRanked : insights?.topComplaints;
   const questions = synthesis?.preSaleQuestions ?? [];
+  // Prefer the store-wide star counts (every rating on the store) over the sample of review texts we read.
+  const storeStars = (insights?.bySource ?? []).filter((b) => b.storeStarCounts);
+  const storeDistribution = storeStars.length
+    ? Object.fromEntries(["1", "2", "3", "4", "5"].map((k) => [k, storeStars.reduce((a, b) => a + (b.storeStarCounts[k] ?? 0), 0)]))
+    : null;
+  const storeTotal = storeDistribution ? Object.values(storeDistribution).reduce((a, b) => a + b, 0) : 0;
+  const storeAverage = storeTotal ? Math.round((Object.entries(storeDistribution).reduce((a, [k, v]) => a + Number(k) * v, 0) / storeTotal) * 100) / 100 : null;
   const hasData = (insights?.reviewCount ?? 0) > 0 || questions.length > 0;
 
   return (
@@ -74,7 +81,9 @@ function CustomerVoice({ insights, index, finished }) {
           <AgentReading synthesis={synthesis} index={index} />
           <StoreBreakdown bySource={insights?.bySource} />
           <SentimentChart distribution={insights?.sentimentDistribution} />
-          <RatingChart distribution={insights?.ratingDistribution} average={insights?.averageRating} />
+          {storeTotal
+            ? <RatingChart distribution={storeDistribution} average={storeAverage} scope={`değerlendirme · mağaza geneli (${storeStars.map((b) => b.store).join(", ")})`} />
+            : <RatingChart distribution={insights?.ratingDistribution} average={insights?.averageRating} />}
           <AspectChart breakdown={insights?.aspectBreakdown} />
           <FeatureCharts liked={liked} complaints={complaints} index={index} />
           <section className="voice-group">
