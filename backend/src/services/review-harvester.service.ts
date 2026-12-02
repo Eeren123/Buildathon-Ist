@@ -247,26 +247,39 @@ export async function harvestReviews(ctx: AgentContext, targets: HarvestTarget[]
     const result: HarvestResult = { sourceRef: t.source.ref, store, added: 0, pages: 0, status: "failed", summary: null };
     const first = adapter.reviewUrl(productUrl);
     const maxPages = adapter.pageUrl ? env.REVIEW_MAX_PAGES : 1;
-    for (let n = 1; n <= maxPages; n++) {
-      if (t.page!.reviews.length >= env.REVIEW_MAX_PER_SOURCE) break;
-      const url = n === 1 ? first : adapter.pageUrl!(first, n);
-      try {
-        await assertSafePublicUrl(url, { denylist: parseList(env.URL_DENYLIST) });
-        const res = await scrapeWithUsage(ctx, url, t.source.ref, { needsContent: (html) => html.length > 2_000 });
-        if (n === 1) result.summary = adapter.summary?.(res.html) ?? null;
-        let found = adapter.extract(res.html);
-        if (!found.length && n === 1) found = extractPage(res.html, 2_000).reviews; // structured data fallback
-        const room = env.REVIEW_MAX_PER_SOURCE - t.page!.reviews.length;
-        const added = mergeReviews(t.page!, found.slice(0, Math.max(0, room)));
-        result.pages = n;
-        result.added += added;
-        result.status = result.added > 0 || found.length ? "ok" : "no_reviews";
-        if (added === 0) break; // last page reached (or the store ignored the page parameter)
-      } catch {
-        if (n === 1) return result; // first page failed: store keeps its product-page reviews
-        break;
-      }
+    const fetchPage = async (url: string) => {
+      await assertSafePublicUrl(url, { denylist: parseList(env.URL_DENYLIST) });
+      return scrapeWithUsage(ctx, url, t.source.ref, { needsContent: (html) => html.length > 2_000 });
+    };
+    // Page 1 first (store summary + tells us whether reviews exist), then the remaining pages in parallel.
+    let firstHtml: string;
+    try {
+      firstHtml = (await fetchPage(first)).html;
+    } catch {
+      return result; // store keeps its product-page reviews
     }
+    result.summary = adapter.summary?.(firstHtml) ?? null;
+    let found = adapter.extract(firstHtml);
+    if (!found.length) found = extractPage(firstHtml, 2_000).reviews; // structured data fallback
+    const pages: ExtractedReview[][] = [found];
+    if (found.length && maxPages > 1) {
+      const rest = await Promise.all(
+        Array.from({ length: maxPages - 1 }, (_, i) =>
+          fetchPage(adapter.pageUrl!(first, i + 2))
+            .then((r) => adapter.extract(r.html))
+            .catch(() => [] as ExtractedReview[]),
+        ),
+      );
+      pages.push(...rest);
+    }
+    for (const list of pages) {
+      const room = env.REVIEW_MAX_PER_SOURCE - t.page!.reviews.length;
+      if (room <= 0) break;
+      const added = mergeReviews(t.page!, list.slice(0, room));
+      if (list.length) result.pages += 1;
+      result.added += added;
+    }
+    result.status = pages.some((l) => l.length) ? "ok" : "no_reviews";
     return result;
   });
 }

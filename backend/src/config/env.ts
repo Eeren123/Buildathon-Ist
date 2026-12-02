@@ -83,8 +83,8 @@ const schema = z.object({
   SCRAPE_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(4),
   REVIEW_BATCH_SIZE: z.coerce.number().int().min(5).max(200).default(40),
   /** Review pages read per paginated store (each page ≈25 reviews; Hepsiburada pages cost ~10 Scrape.do credits). */
-  REVIEW_MAX_PAGES: z.coerce.number().int().min(1).max(20).default(3),
-  REVIEW_MAX_PER_SOURCE: z.coerce.number().int().min(10).max(500).default(100),
+  REVIEW_MAX_PAGES: z.coerce.number().int().min(1).max(20).default(4),
+  REVIEW_MAX_PER_SOURCE: z.coerce.number().int().min(10).max(500).default(120),
   MAX_REVIEWS_ANALYZED: z.coerce.number().int().min(10).max(1000).default(200),
   MAX_PAGE_TEXT_CHARS: z.coerce.number().int().min(2_000).max(200_000).default(24_000),
   ANALYSIS_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(2),
