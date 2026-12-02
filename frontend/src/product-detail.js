@@ -10,6 +10,11 @@ export function publicUrl(value) {
   }
 }
 
+/** Prefer the provider's public file (fal CDN): no proxy hop, no function response-size limits. */
+function assetUrl(asset) {
+  return publicUrl(asset?.providerUrl) ?? mediaUrl(asset?.mediaUrl);
+}
+
 function mediaUrl(value) {
   if (typeof value === "string" && analysisReadRoute(value) === "media") return value;
   return publicUrl(value);
@@ -72,7 +77,7 @@ export function getGallery(snapshot) {
   const original = publicUrl(snapshot?.product?.imageUrl);
   const media = snapshot?.media ?? [];
   const getReady = (type) => media.find((asset) =>
-    asset.mediaType === type && ["completed", "reused"].includes(asset.status) && mediaUrl(asset.mediaUrl)
+    asset.mediaType === type && ["completed", "reused"].includes(asset.status) && assetUrl(asset)
   );
   const image = getReady("image");
   const video = getReady("video");
@@ -82,14 +87,14 @@ export function getGallery(snapshot) {
   if (image) gallery.push({
     id: "image",
     label: "Kullanım görseli",
-    url: mediaUrl(image.mediaUrl),
+    url: assetUrl(image),
     reviewRequired: image.fidelityFlag === "review_required",
   });
   if (video) gallery.push({
     id: "video",
     label: "Video",
-    url: mediaUrl(video.mediaUrl),
-    poster: mediaUrl(video.thumbnailUrl) ?? (image && image.fidelityFlag !== "review_required" ? mediaUrl(image.mediaUrl) : original) ?? undefined,
+    url: assetUrl(video),
+    poster: mediaUrl(video.thumbnailUrl) ?? (image && image.fidelityFlag !== "review_required" ? assetUrl(image) : original) ?? undefined,
     reviewRequired: video.fidelityFlag === "review_required",
     durationSeconds: video.durationSeconds,
   });
