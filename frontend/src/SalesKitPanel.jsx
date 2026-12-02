@@ -1,4 +1,5 @@
 import { EvidenceLinks } from "./EvidenceLinks.jsx";
+import { MarketingReview } from "./MarketingReview.jsx";
 import { formatPrice, getSuggestedPrice, publicUrl } from "./product-detail.js";
 
 export function SalesKitPanel({ snapshot, index, finished }) {
@@ -16,6 +17,7 @@ export function SalesKitPanel({ snapshot, index, finished }) {
 
   return (
     <div className="detail-stack">
+      <MarketingReview review={decision?.marketingReview} index={index} />
       <section className="detail-section storefront-preview" aria-label="Yayın önizlemesi">
         <p className="preview-label">Yayın önizlemesi</p>
         {title ? (

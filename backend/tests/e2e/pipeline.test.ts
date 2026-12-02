@@ -71,6 +71,7 @@ describe("Seller flow", () => {
     // grounding: invented refs are removed; unverified items dropped
     const decision = v.decision as Record<string, unknown>;
     expect(decision.role).toBe("seller");
+    expect((decision.marketingReview as { demandLevel: string }).demandLevel).toBe("medium");
     expect(JSON.stringify(decision)).not.toContain("L99");
     expect((decision.commercialRecommendations as unknown[]).length).toBe(0);
     expect(JSON.stringify(v.product!.profile)).not.toContain("Uydurma");
@@ -102,7 +103,7 @@ describe("Seller flow", () => {
     // usage & cost tracking per agent
     const llm = await h.db.llmUsage.findMany({ where: { analysisId: id } });
     expect(new Set(llm.map((r) => r.agentName))).toEqual(
-      new Set(["source_planner", "product_intelligence", "customer_voice", "market_intelligence", "decision_seller", "media_fidelity"]),
+      new Set(["source_planner", "product_intelligence", "customer_voice", "market_intelligence", "decision_seller", "marketing", "media_fidelity"]),
     );
     const scrape = await h.db.scrapeUsage.findMany({ where: { analysisId: id } });
     expect(scrape.reduce((a, r) => a + (r.creditsUsed ?? 0), 0)).toBe(1 + 10 * 2 + 3); // origin + 2 searches + 3 pages

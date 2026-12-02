@@ -79,7 +79,20 @@ export function renderReportHtml(view: AnalysisView, opts: { coverDataUri?: stri
   if (d) {
     const t = d.recommendedTitle as Item | undefined;
     const desc = d.recommendedDescription as Item | undefined;
-    decisionHtml = `
+    const mk = d.marketingReview as Record<string, unknown> | null | undefined;
+    const lvl: Record<string, string> = { high: "Yüksek", medium: "Orta", low: "Düşük", unknown: "Belirsiz" };
+    const mkHtml = mk
+      ? `<h2>Pazarlama ajanı değerlendirmesi</h2>
+      <div class="card">${esc((mk.verdict as Item | undefined)?.text)} ${ev((mk.verdict as Item | undefined)?.evidence)}</div>
+      <p><b>Talep:</b> ${esc(lvl[String(mk.demandLevel)] ?? "—")} — ${esc((mk.demandReason as Item | undefined)?.text)} ${ev((mk.demandReason as Item | undefined)?.evidence)}</p>
+      <p><b>Rekabet:</b> ${esc(lvl[String(mk.competitionLevel)] ?? "—")} — ${esc((mk.competitionReason as Item | undefined)?.text)} ${ev((mk.competitionReason as Item | undefined)?.evidence)}</p>
+      <p><b>Konumlandırma:</b> ${esc((mk.positioning as Item | undefined)?.text)} ${ev((mk.positioning as Item | undefined)?.evidence)}</p>
+      <p><b>Hedef kitle:</b> ${esc((mk.targetAudience as Item | undefined)?.text)} ${ev((mk.targetAudience as Item | undefined)?.evidence)}</p>
+      <h3>Öncelikli kanallar</h3>${list(mk.channels as Item[])}
+      <h3>Kampanya fikirleri</h3>${list(mk.campaignIdeas as Item[])}
+      <p class="muted">${esc(mk.dataLimits)}</p>`
+      : "";
+    decisionHtml = `${mkHtml}
       <h2>Satış Kiti</h2>
       <div class="card"><b>Önerilen başlık:</b><br>${esc(t?.text)} ${ev(t?.evidence)}</div>
       <div class="card"><b>Kısa açıklama:</b><br>${esc(desc?.text)} ${ev(desc?.evidence)}</div>

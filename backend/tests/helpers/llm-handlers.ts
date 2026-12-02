@@ -61,6 +61,18 @@ export const defaultHandlers: Record<string, (req: JsonCallRequest<unknown>) => 
     competitorAdvantages: [{ competitorRef: "L4", advantage: "Daha düşük fiyat", evidence: ["L4"] }],
     marketOpportunities: [{ text: "Hayali fırsat", evidence: [] }],
   }),
+  marketing_review: () => ({
+    verdict: { text: "Pil ömrü güçlü bir satış argümanı.", evidence: ["R1"] },
+    demandLevel: "medium",
+    demandReason: { text: "İki mağazada satılıyor.", evidence: ["L1", "L2"] },
+    competitionLevel: "medium",
+    competitionReason: { text: "Fiyat farkı düşük.", evidence: ["STAT:min_price"] },
+    positioning: { text: "Fiyat/performans.", evidence: ["L1"] },
+    targetAudience: { text: "Ev güvenliği arayanlar.", evidence: ["R1"] },
+    channels: [{ text: "store-a öncelikli.", evidence: ["L1"] }],
+    campaignIdeas: [{ text: "Pil ömrünü öne çıkar.", evidence: ["R1"] }],
+    dataLimits: "Satış adedi ve pazar payı herkese açık değil.",
+  }),
   seller_decision: () => ({
     marketPosition: { text: "Fiyat ortalamanın üzerinde.", evidence: ["STAT:reference_vs_average_percent"] },
     competitorAnalysis: [{ competitorRef: "L4", summary: "Beta B7 daha ucuz.", evidence: ["L4"] }],
