@@ -383,6 +383,17 @@
               ]
             }
           },
+          "evidenceSources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Maps review (R<n>) and question (Q<n>) evidence ids to the source ref (S<n>) they came from.",
+            "example": {
+              "R4": "S2",
+              "Q1": "S3"
+            }
+          },
           "listings": {
             "type": "array",
             "items": {
@@ -1110,6 +1121,7 @@
           "completedAt",
           "product",
           "sources",
+          "evidenceSources",
           "listings",
           "marketAnalysis",
           "customerInsights",

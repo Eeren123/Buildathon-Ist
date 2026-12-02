@@ -37,6 +37,8 @@ export interface AnalysisView {
     profile: ProductProfile | null;
   } | null;
   sources: { ref: string; name: string; url: string; type: string; status: string; capturedAt: string | null; failureReason: string | null }[];
+  /** Review/question evidence id → the source page it came from (e.g. {"R4":"S2","Q1":"S3"}). No review text or author data. */
+  evidenceSources: Record<string, string>;
   listings: {
     ref: string;
     sourceRef: string;
@@ -106,7 +108,12 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
   });
   if (!job) return null;
   const cp = (job.checkpoints ?? {}) as Record<string, unknown>;
-  const resolved = (cp.collected as { product?: Record<string, unknown> } | undefined)?.product;
+  const collected = cp.collected as
+    | { product?: Record<string, unknown>; reviews?: { ref: string; sourceRef: string }[]; questions?: { ref: string; sourceRef: string }[] }
+    | undefined;
+  const resolved = collected?.product;
+  const evidenceSources: Record<string, string> = {};
+  for (const r of [...(collected?.reviews ?? []), ...(collected?.questions ?? [])]) evidenceSources[r.ref] = r.sourceRef;
   const market = job.resultMarket as { stats: MarketStats; commentary: MarketCommentary | null; notes: string[] } | null;
   const customer = job.resultCustomer as { aggregates: CustomerAggregates; synthesis: CustomerSynthesis | null; notes: string[] } | null;
   const pdf = job.reports.find((r) => r.format === "pdf");
@@ -149,6 +156,7 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
       capturedAt: s.capturedAt?.toISOString() ?? null,
       failureReason: s.failureReason,
     })),
+    evidenceSources,
     listings: [...job.listings].sort(byRef).map((l) => ({
       ref: l.ref,
       sourceRef: l.source.ref,

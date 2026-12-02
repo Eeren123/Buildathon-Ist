@@ -133,6 +133,9 @@ export const analysisResult = z
         failureReason: z.string().nullable(),
       }),
     ),
+    evidenceSources: z
+      .record(z.string(), z.string())
+      .openapi({ description: "Maps review (R<n>) and question (Q<n>) evidence ids to the source ref (S<n>) they came from.", example: { R4: "S2", Q1: "S3" } }),
     listings: z.array(
       z.object({
         ref: z.string(),

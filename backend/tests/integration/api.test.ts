@@ -109,6 +109,8 @@ describe("GET endpoints", () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ analysisId: job.id, role: "seller", status: "completed", progress: 100 });
     for (const k of ["product", "sources", "listings", "marketAnalysis", "customerInsights", "decision", "media", "report", "metrics"]) expect(r.body).toHaveProperty(k);
+    // review/question evidence links back to the page it came from (fixtures: R1,R2,Q1 on origin S1; R3,R4 on store B S2)
+    expect(r.body.evidenceSources).toEqual({ R1: "S1", R2: "S1", R3: "S2", R4: "S2", Q1: "S1" });
 
     const forbidden = await request(app).get(`/api/v1/analyses/${job.id}`).set("Authorization", `Bearer ${other.key}`);
     expect(forbidden.status).toBe(404);
