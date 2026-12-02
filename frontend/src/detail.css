@@ -19,6 +19,8 @@
   overflow-wrap: anywhere;
 }
 
+.detail-header h1:focus { outline: none; }
+
 .detail-product-meta {
   display: flex;
   flex-wrap: wrap;
@@ -35,8 +37,8 @@
 .detail-status {
   padding: 0.7rem 0.85rem;
   margin-bottom: 1.15rem;
-  background: #e9f0e9;
-  border: 1px solid #d9e8df;
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
   border-radius: 0.72rem;
   font-size: 0.86rem;
 }
@@ -45,7 +47,7 @@
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  color: #254b3b;
+  color: var(--accent);
   font-weight: 650;
 }
 
@@ -150,8 +152,8 @@
   font-weight: 650;
 }
 
-.media-option:hover { border-color: #9cb8a8; }
-.media-option[aria-pressed="true"] { border-color: #b7d1c0; color: var(--accent); background: var(--accent-tint); }
+.media-option:hover { border-color: var(--accent-border); }
+.media-option[aria-pressed="true"] { border-color: var(--accent-border); color: var(--accent); background: var(--accent-tint); }
 .gallery-status, .media-review { margin: 0.65rem 0 0; color: var(--muted); font-size: 0.82rem; }
 .media-review { color: #79431b; }
 
@@ -241,7 +243,7 @@
   padding: 0.8rem;
   border-radius: 0.65rem;
   color: var(--accent);
-  background: #eef5ef;
+  background: var(--accent-subtle);
 }
 
 .suggested-price > div:first-child { display: grid; gap: 0.25rem; }

@@ -1,0 +1,9 @@
+.gradient-background {
+  --gradient-fill: linear-gradient(180deg, #000 0%, #05080f 20%, #032f3a 40%, #0891b2 70%, #22d3ee 100%);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100vh;
+  overflow: clip;
+  background-image: var(--gradient-fill);
+}

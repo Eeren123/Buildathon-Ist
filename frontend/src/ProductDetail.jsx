@@ -6,6 +6,7 @@ import { SalesKitPanel } from "./SalesKitPanel.jsx";
 import { Pipeline } from "./Overview.jsx";
 import { ProductVerdict } from "./StoreVoice.jsx";
 import { buildEvidenceIndex, publicUrl } from "./product-detail.js";
+import { updateSearchFromReport } from "./recent-searches.js";
 import "./detail.css";
 
 const statusLabels = {
@@ -49,6 +50,7 @@ export function ProductDetail({ analysisId, productName }) {
         const response = await fetch(`${analysesPath}/${analysisId}`, { signal: controller.signal });
         const result = await readApiResponse(response);
         if (controller.signal.aborted) return;
+        updateSearchFromReport(analysisId, result);
         setSnapshot(result);
         setError("");
         if (!finished.has(result.status)) timer = setTimeout(refresh, 2500);

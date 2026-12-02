@@ -150,9 +150,10 @@ export function PriceStrip({ snapshot }) {
   const data = pricePoints(snapshot);
   if (!data || !data.points.length) return null;
   const { stats, currency } = data;
+  const spread = Number.isFinite(stats.spreadPercent) ? ` · yayılım %${stats.spreadPercent.toLocaleString("tr-TR")}` : "";
   return (
     <figure className="viz">
-      <figcaption className="viz-title">Fiyat dağılımı <span>{stats.count} eşleşen teklif · yayılım %{stats.spreadPercent}</span></figcaption>
+      <figcaption className="viz-title">Fiyat dağılımı <span>{stats.count} eşleşen teklif{spread}</span></figcaption>
       <div className="viz-strip">
         <span className="viz-strip-axis" aria-hidden="true" />
         <span className="viz-strip-avg" style={{ left: `${data.averageX}%` }} {...bind(`Ortalama: ${formatPrice(stats.average, currency)}`)}>
@@ -160,7 +161,7 @@ export function PriceStrip({ snapshot }) {
         </span>
         {data.points.map((p) => (
           <span key={p.ref} className={`viz-strip-dot${p.isReference ? " reference" : ""}`} style={{ left: `${p.x}%` }}
-            {...bind(`${p.store}: ${formatPrice(p.price, currency)} · ${stockLabels[p.stockStatus] ?? ""}${p.isReference ? " · sizin ilanınız" : ""}`)} />
+            {...bind(`${p.store}: ${formatPrice(p.price, currency)} · ${stockLabels[p.stockStatus] ?? ""}${p.isReference ? " · kaynak ilan" : ""}`)} />
         ))}
       </div>
       <div className="viz-strip-scale">
@@ -169,7 +170,7 @@ export function PriceStrip({ snapshot }) {
       </div>
       <ul className="viz-legend">
         <li><i className="dot" aria-hidden="true" />Mağaza teklifi</li>
-        <li><i className="dot reference" aria-hidden="true" />Sizin ilanınız</li>
+        <li><i className="dot reference" aria-hidden="true" />Kaynak ilan</li>
         <li><i className="tick" aria-hidden="true" />Ortalama {formatPrice(stats.average, currency)}</li>
       </ul>
       {tooltip}
