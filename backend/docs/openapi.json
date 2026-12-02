@@ -1,0 +1,2199 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI Commerce Intelligence API",
+    "version": "0.1.0",
+    "description": "Buyer purchase-decision reports and Seller sales kits built from live e-commerce data (Scrape.do), Wiro LLM analysis and fal.ai media generation. All evidence-bearing claims reference ids (S/L/R/Q/STAT) that resolve to sources, listings, reviews, questions or backend statistics in the same response."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "User API key created with `npm run user:create`. Send `Authorization: Bearer aci_...`."
+      }
+    },
+    "schemas": {
+      "CreateAnalysisResponse": {
+        "type": "object",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "eventsUrl": {
+            "type": "string"
+          },
+          "resultUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "analysisId",
+          "status",
+          "eventsUrl",
+          "resultUrl"
+        ]
+      },
+      "AnalysisStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "validating",
+          "identifying_product",
+          "planning_research",
+          "collecting_data",
+          "normalizing_data",
+          "analyzing_product",
+          "analyzing_customer",
+          "analyzing_market",
+          "generating_decision",
+          "validating_results",
+          "generating_media",
+          "generating_report",
+          "completed",
+          "partial",
+          "failed"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "VALIDATION_ERROR"
+              },
+              "message": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string"
+              },
+              "details": {}
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateAnalysisRequest": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "seller"
+            ],
+            "description": "buyer = purchase decision report; seller = sales kit with media"
+          },
+          "productUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri",
+            "example": "https://www.example-store.com/product/acme-phone-x12-128gb"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "tr",
+              "en"
+            ],
+            "default": "tr",
+            "description": "Language of generated text (default tr)"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "Preferred ISO-4217 currency for price statistics. Prices are never converted between currencies.",
+            "example": "TRY"
+          }
+        },
+        "required": [
+          "role",
+          "productUrl"
+        ],
+        "additionalProperties": false
+      },
+      "AnalysisResult": {
+        "type": "object",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "seller"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "stages": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "running",
+                "done",
+                "failed",
+                "skipped"
+              ]
+            }
+          },
+          "productUrl": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "variant": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "imageUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "specifications": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "identificationConfidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Heuristic 0..1, not a calibrated probability"
+              },
+              "identificationMethod": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "missingFields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "profile": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "summary": {
+                    "$ref": "#/components/schemas/Claim"
+                  },
+                  "keySpecifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Evidence ids: S<n> source, L<n> listing, R<n> review, Q<n> question, STAT:<name>"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value",
+                        "evidence"
+                      ]
+                    }
+                  },
+                  "differentiators": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  },
+                  "missingInformation": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "summary",
+                  "keySpecifications",
+                  "differentiators",
+                  "missingInformation"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "brand",
+              "model",
+              "variant",
+              "category",
+              "title",
+              "imageUrl",
+              "specifications",
+              "identificationConfidence",
+              "identificationMethod",
+              "missingFields",
+              "profile"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "origin",
+                    "same_product",
+                    "competitor"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "fetched",
+                    "failed",
+                    "rejected"
+                  ]
+                },
+                "capturedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "failureReason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "ref",
+                "name",
+                "url",
+                "type",
+                "status",
+                "capturedAt",
+                "failureReason"
+              ]
+            }
+          },
+          "listings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "sourceRef": {
+                  "type": "string"
+                },
+                "store": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "stockStatus": {
+                  "type": "string",
+                  "enum": [
+                    "in_stock",
+                    "out_of_stock",
+                    "limited",
+                    "preorder",
+                    "unknown"
+                  ]
+                },
+                "listingType": {
+                  "type": "string",
+                  "enum": [
+                    "same_product",
+                    "competitor"
+                  ]
+                },
+                "variantMatchStatus": {
+                  "type": "string",
+                  "enum": [
+                    "match",
+                    "mismatch",
+                    "uncertain",
+                    "not_applicable"
+                  ]
+                },
+                "variantMatchReason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "extraction": {
+                  "type": "string"
+                },
+                "capturedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ref",
+                "sourceRef",
+                "store",
+                "url",
+                "title",
+                "price",
+                "currency",
+                "stockStatus",
+                "listingType",
+                "variantMatchStatus",
+                "variantMatchReason",
+                "extraction",
+                "capturedAt"
+              ]
+            }
+          },
+          "marketAnalysis": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "priceStatistics": {
+                "$ref": "#/components/schemas/PriceStatistics"
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "referenceListingRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "referencePrice": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "referencePosition": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "percentile": {
+                    "type": "number"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "percentile",
+                  "label"
+                ]
+              },
+              "referenceVsAveragePercent": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "bestPriceListingRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "comparedListingRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludedListings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "reason"
+                  ]
+                }
+              },
+              "stock": {
+                "type": "object",
+                "properties": {
+                  "inStock": {
+                    "type": "number"
+                  },
+                  "outOfStock": {
+                    "type": "number"
+                  },
+                  "limited": {
+                    "type": "number"
+                  },
+                  "preorder": {
+                    "type": "number"
+                  },
+                  "unknown": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "inStock",
+                  "outOfStock",
+                  "limited",
+                  "preorder",
+                  "unknown"
+                ]
+              },
+              "competitorPrices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "price": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stockStatus": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "title",
+                    "price",
+                    "currency",
+                    "stockStatus",
+                    "source"
+                  ]
+                }
+              },
+              "commentary": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pricePositionSummary": {
+                    "$ref": "#/components/schemas/Claim"
+                  },
+                  "priceInsights": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  },
+                  "stockInsights": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  },
+                  "discountsObserved": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  },
+                  "competitorAdvantages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "competitorRef": {
+                          "type": "string"
+                        },
+                        "advantage": {
+                          "type": "string"
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Evidence ids: S<n> source, L<n> listing, R<n> review, Q<n> question, STAT:<name>"
+                        }
+                      },
+                      "required": [
+                        "competitorRef",
+                        "advantage",
+                        "evidence"
+                      ]
+                    }
+                  },
+                  "marketOpportunities": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  }
+                },
+                "required": [
+                  "pricePositionSummary",
+                  "priceInsights",
+                  "stockInsights",
+                  "discountsObserved",
+                  "competitorAdvantages",
+                  "marketOpportunities"
+                ]
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "priceStatistics",
+              "currency",
+              "referenceListingRef",
+              "referencePrice",
+              "referencePosition",
+              "referenceVsAveragePercent",
+              "bestPriceListingRefs",
+              "comparedListingRefs",
+              "excludedListings",
+              "stock",
+              "competitorPrices",
+              "commentary",
+              "notes"
+            ]
+          },
+          "customerInsights": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "reviewCount": {
+                "type": "integer"
+              },
+              "questionCount": {
+                "type": "integer"
+              },
+              "sentimentDistribution": {
+                "type": "object",
+                "properties": {
+                  "positive": {
+                    "type": "number"
+                  },
+                  "negative": {
+                    "type": "number"
+                  },
+                  "neutral": {
+                    "type": "number"
+                  },
+                  "mixed": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "positive",
+                  "negative",
+                  "neutral",
+                  "mixed"
+                ]
+              },
+              "topLiked": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeatureAggregate"
+                }
+              },
+              "topComplaints": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeatureAggregate"
+                }
+              },
+              "recurringProblems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeatureAggregate"
+                }
+              },
+              "synthesis": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "likedFeatures": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RankedClaim"
+                    }
+                  },
+                  "complaints": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RankedClaim"
+                    }
+                  },
+                  "recurringProblems": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RankedClaim"
+                    }
+                  },
+                  "purchaseBarriers": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RankedClaim"
+                    }
+                  },
+                  "preSaleQuestions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RankedClaim"
+                    }
+                  },
+                  "customerExpectations": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  }
+                },
+                "required": [
+                  "likedFeatures",
+                  "complaints",
+                  "recurringProblems",
+                  "purchaseBarriers",
+                  "preSaleQuestions",
+                  "customerExpectations"
+                ]
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "reviewCount",
+              "questionCount",
+              "sentimentDistribution",
+              "topLiked",
+              "topComplaints",
+              "recurringProblems",
+              "synthesis",
+              "notes"
+            ]
+          },
+          "decision": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "role=buyer → BuyerDecision (productSummary, bestAvailablePrice, priceComparisonComment, customerSentiment, topAdvantages, topDisadvantages, purchaseRisks, frequentlyAskedQuestions, alternativeProducts, pricePerformance, recommendation). role=seller → SellerDecision (marketPosition, competitorAnalysis, customerInsights, purchaseBarriers, salesOpportunities, recommendedTitle, recommendedDescription, faqAnswers, imagePrompt, videoPrompt, commercialRecommendations, contentStrategy, copyValidation). Every claim has evidence[] and validationStatus."
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "mediaType": {
+                  "type": "string",
+                  "enum": [
+                    "image",
+                    "video"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "in_queue",
+                    "in_progress",
+                    "completed",
+                    "failed",
+                    "reused"
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                },
+                "mediaUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "thumbnailUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "durationSeconds": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fidelityFlag": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "consistent",
+                    "review_required",
+                    "not_checked",
+                    null
+                  ]
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "costSource": {
+                  "type": "string",
+                  "enum": [
+                    "reported",
+                    "estimated",
+                    "unknown"
+                  ]
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "mediaType",
+                "status",
+                "model",
+                "mediaUrl",
+                "thumbnailUrl",
+                "durationSeconds",
+                "fidelityFlag",
+                "costUsd",
+                "costSource",
+                "error"
+              ]
+            }
+          },
+          "report": {
+            "type": "object",
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "pdfUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "htmlUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "generatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "available",
+              "pdfUrl",
+              "htmlUrl",
+              "generatedAt"
+            ]
+          },
+          "validation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "totalClaims": {
+                "type": "number"
+              },
+              "groundedClaims": {
+                "type": "number"
+              },
+              "unverifiedClaims": {
+                "type": "number"
+              },
+              "groundedRatio": {
+                "type": "number"
+              },
+              "invalidRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "totalClaims",
+              "groundedClaims",
+              "unverifiedClaims",
+              "groundedRatio",
+              "invalidRefs"
+            ],
+            "additionalProperties": {}
+          },
+          "confidence": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "components": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "score",
+              "components",
+              "note"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            }
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "totalCostUsd": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "totalDurationMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "metricsUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "totalCostUsd",
+              "totalDurationMs",
+              "metricsUrl"
+            ]
+          }
+        },
+        "required": [
+          "analysisId",
+          "role",
+          "status",
+          "progress",
+          "stages",
+          "productUrl",
+          "language",
+          "currency",
+          "createdAt",
+          "startedAt",
+          "completedAt",
+          "product",
+          "sources",
+          "listings",
+          "marketAnalysis",
+          "customerInsights",
+          "decision",
+          "media",
+          "report",
+          "validation",
+          "confidence",
+          "warnings",
+          "error",
+          "metrics"
+        ]
+      },
+      "Claim": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence ids: S<n> source, L<n> listing, R<n> review, Q<n> question, STAT:<name>"
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "grounded",
+              "unverified"
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "evidence"
+        ]
+      },
+      "PriceStatistics": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "average": {
+            "type": "number"
+          },
+          "median": {
+            "type": "number"
+          },
+          "spreadPercent": {
+            "type": "number"
+          },
+          "minRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "count",
+          "min",
+          "max",
+          "average",
+          "median",
+          "spreadPercent",
+          "minRefs",
+          "maxRefs"
+        ]
+      },
+      "FeatureAggregate": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "product_quality",
+              "performance",
+              "durability",
+              "ease_of_use",
+              "design",
+              "price_performance",
+              "battery_power",
+              "customer_support",
+              "delivery_experience",
+              "installation_setup",
+              "reliability",
+              "other"
+            ]
+          },
+          "polarity": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative"
+            ]
+          },
+          "mentions": {
+            "type": "integer"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence ids: S<n> source, L<n> listing, R<n> review, Q<n> question, STAT:<name>"
+          }
+        },
+        "required": [
+          "feature",
+          "category",
+          "polarity",
+          "mentions",
+          "evidence"
+        ]
+      },
+      "RankedClaim": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence ids: S<n> source, L<n> listing, R<n> review, Q<n> question, STAT:<name>"
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "grounded",
+              "unverified"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "detail",
+          "evidence"
+        ]
+      },
+      "ProgressEvent": {
+        "type": "object",
+        "properties": {
+          "analysisId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "stageState": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed",
+              "skipped"
+            ]
+          },
+          "progress": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          },
+          "warning": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "analysisId",
+          "status",
+          "progress",
+          "at"
+        ]
+      },
+      "AnalysisMetrics": {
+        "type": "object",
+        "properties": {
+          "analysisId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "seller"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "totalDurationMs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "wiroUsd": {
+                "type": "number"
+              },
+              "scrapeUsd": {
+                "type": "number"
+              },
+              "falUsd": {
+                "type": "number"
+              },
+              "infrastructureUsd": {
+                "type": "number"
+              },
+              "totalUsd": {
+                "type": "number"
+              },
+              "scrapeCredits": {
+                "type": "number"
+              },
+              "hasEstimates": {
+                "type": "boolean"
+              },
+              "hasUnknown": {
+                "type": "boolean"
+              },
+              "byAgent": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "calls": {
+                      "type": "number"
+                    },
+                    "failedCalls": {
+                      "type": "number"
+                    },
+                    "inputTokens": {
+                      "type": "number"
+                    },
+                    "outputTokens": {
+                      "type": "number"
+                    },
+                    "reasoningTokens": {
+                      "type": "number"
+                    },
+                    "costUsd": {
+                      "type": "number"
+                    },
+                    "latencyMs": {
+                      "type": "number"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "calls",
+                    "failedCalls",
+                    "inputTokens",
+                    "outputTokens",
+                    "reasoningTokens",
+                    "costUsd",
+                    "latencyMs",
+                    "models"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "wiroUsd",
+              "scrapeUsd",
+              "falUsd",
+              "infrastructureUsd",
+              "totalUsd",
+              "scrapeCredits",
+              "hasEstimates",
+              "hasUnknown",
+              "byAgent"
+            ]
+          },
+          "llmCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agent": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "inputTokens": {
+                  "type": "number"
+                },
+                "outputTokens": {
+                  "type": "number"
+                },
+                "reasoningTokens": {
+                  "type": "number"
+                },
+                "cost": {
+                  "type": "object",
+                  "properties": {
+                    "usd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "reported",
+                        "estimated",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "usd",
+                    "source"
+                  ]
+                },
+                "latencyMs": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "agent",
+                "model",
+                "inputTokens",
+                "outputTokens",
+                "reasoningTokens",
+                "cost",
+                "latencyMs",
+                "status",
+                "at"
+              ]
+            }
+          },
+          "scrapeRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "httpStatus": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "credits": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cost": {
+                  "type": "object",
+                  "properties": {
+                    "usd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "reported",
+                        "estimated",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "usd",
+                    "source"
+                  ]
+                },
+                "latencyMs": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "url",
+                "method",
+                "httpStatus",
+                "credits",
+                "cost",
+                "latencyMs",
+                "status",
+                "at"
+              ]
+            }
+          },
+          "mediaGenerations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "requestId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "durationSeconds": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "width": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "height": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cost": {
+                  "type": "object",
+                  "properties": {
+                    "usd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "reported",
+                        "estimated",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "usd",
+                    "source"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "model",
+                "requestId",
+                "status",
+                "durationSeconds",
+                "width",
+                "height",
+                "cost"
+              ]
+            }
+          },
+          "roleCostSummary": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string"
+              },
+              "analyses": {
+                "type": "number"
+              },
+              "totalUsd": {
+                "type": "number"
+              },
+              "averageUsd": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "role",
+              "analyses",
+              "totalUsd",
+              "averageUsd"
+            ],
+            "description": "Aggregate over this user's finished analyses of the same role"
+          }
+        },
+        "required": [
+          "analysisId",
+          "role",
+          "status",
+          "totalDurationMs",
+          "cost",
+          "llmCalls",
+          "scrapeRequests",
+          "mediaGenerations",
+          "roleCostSummary"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "error"
+                ]
+              },
+              "redis": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "error"
+                ]
+              }
+            },
+            "required": [
+              "database",
+              "redis"
+            ]
+          },
+          "integrations": {
+            "type": "object",
+            "properties": {
+              "wiro": {
+                "type": "boolean"
+              },
+              "scrapedo": {
+                "type": "boolean"
+              },
+              "fal": {
+                "type": "boolean"
+              },
+              "objectStorage": {
+                "type": "string",
+                "enum": [
+                  "s3",
+                  "local"
+                ]
+              }
+            },
+            "required": [
+              "wiro",
+              "scrapedo",
+              "fal",
+              "objectStorage"
+            ],
+            "description": "true = API key configured (not a live call)"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "checks",
+          "integrations",
+          "version"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/v1/analyses": {
+      "post": {
+        "summary": "Start an analysis",
+        "description": "Validates the URL (SSRF-safe), checks the user's budget and enqueues the job. Returns immediately with 202. Send an `Idempotency-Key` header to make retries safe.",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "required": false,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateAnalysisResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Monthly budget exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Queue unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{id}": {
+      "get": {
+        "summary": "Get analysis status and (partial) results",
+        "description": "Sections are null until their stage completes. `partial` means some stages failed but completed results are kept.",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Analysis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{id}/events": {
+      "get": {
+        "summary": "Live progress (Server-Sent Events)",
+        "description": "text/event-stream. First event `snapshot` (current state), then `stage`, `warning`, `completed` or `failed` events whose `data` is a ProgressEvent JSON. Supports `Last-Event-ID` for resume. Heartbeat comments every 15 s. Stream closes after a terminal event. EventSource cannot send headers, so `?access_token=` is also accepted on this endpoint.",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "access_token",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream of ProgressEvent",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{id}/report": {
+      "get": {
+        "summary": "Download the report",
+        "description": "PDF by default; `?format=html` for the HTML version. 409 while the report is not ready.",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pdf",
+                "html"
+              ]
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Report not ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{id}/media/{mediaId}/content": {
+      "get": {
+        "summary": "Download a generated media file (when not served from public object storage)",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "mediaId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "image/* or video/*"
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{id}/metrics": {
+      "get": {
+        "summary": "Token, credit, cost and timing metrics",
+        "description": "Costs are tagged reported (returned by the provider for that call), estimated (provider price list) or unknown.",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisMetrics"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/fal": {
+      "post": {
+        "summary": "fal.ai queue webhook",
+        "description": "Called by fal only. Verifies the ED25519 signature (X-Fal-Webhook-* headers, JWKS) and ±300 s timestamp; idempotent per request_id.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "request_id": {
+                    "type": "string"
+                  },
+                  "gateway_request_id": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "OK",
+                      "ERROR"
+                    ]
+                  },
+                  "payload": {},
+                  "error": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "request_id",
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted"
+          },
+          "401": {
+            "description": "Invalid signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Degraded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

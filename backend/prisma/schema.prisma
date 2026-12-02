@@ -1,0 +1,330 @@
+// AI Commerce Intelligence — PostgreSQL schema.
+// Money is stored as NUMERIC (Decimal), never floating point.
+// Table names use snake_case to match the specification.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  buyer
+  seller
+}
+
+enum AnalysisStatus {
+  queued
+  validating
+  identifying_product
+  planning_research
+  collecting_data
+  normalizing_data
+  analyzing_product
+  analyzing_customer
+  analyzing_market
+  generating_decision
+  validating_results
+  generating_media
+  generating_report
+  completed
+  partial
+  failed
+}
+
+enum CostSource {
+  reported // returned by the provider for this exact call
+  estimated // computed from a published price list
+  unknown // no reliable price available
+}
+
+model User {
+  id                String        @id @default(uuid()) @db.Uuid
+  email             String        @unique
+  apiKeyHash        String        @unique @map("api_key_hash")
+  apiKeyPrefix      String        @map("api_key_prefix")
+  monthlyBudgetUsd  Decimal?      @map("monthly_budget_usd") @db.Decimal(12, 4)
+  createdAt         DateTime      @default(now()) @map("created_at")
+  analyses          AnalysisJob[]
+
+  @@map("users")
+}
+
+model AnalysisJob {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @map("user_id") @db.Uuid
+  role             UserRole
+  productUrl       String         @map("product_url")
+  language         String         @default("tr")
+  currency         String?
+  status           AnalysisStatus @default(queued)
+  progress         Int            @default(0)
+  stages           Json           @default("{}") // per-stage state: pending|running|done|failed|skipped
+  checkpoints      Json           @default("{}") // persisted stage outputs (resume without re-billing)
+  warnings         Json           @default("[]")
+  errorCode        String?        @map("error_code")
+  errorMessage     String?        @map("error_message")
+  idempotencyKey   String?        @map("idempotency_key")
+  productId        String?        @map("product_id") @db.Uuid
+  resultProduct    Json?          @map("result_product")
+  resultMarket     Json?          @map("result_market")
+  resultCustomer   Json?          @map("result_customer")
+  resultDecision   Json?          @map("result_decision")
+  validation       Json?
+  confidence       Json?
+  startedAt        DateTime?      @map("started_at")
+  completedAt      DateTime?      @map("completed_at")
+  totalDurationMs  Int?           @map("total_duration_ms")
+  totalCostUsd     Decimal?       @map("total_cost_usd") @db.Decimal(12, 6)
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product     Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sources     Source[]
+  listings    ProductListing[]
+  insights    Insight[]
+  llmUsage    LlmUsage[]
+  scrapeUsage ScrapeUsage[]
+  mediaAssets MediaAsset[]
+  reports     Report[]
+  events      AnalysisEvent[]
+  questions   ProductQuestion[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("analysis_jobs")
+}
+
+model Product {
+  id             String        @id @default(uuid()) @db.Uuid
+  fingerprint    String        @unique // normalized brand|model|variant
+  brand          String?
+  model          String?
+  category       String?
+  variant        String?
+  title          String?
+  imageUrl       String?       @map("image_url")
+  specifications Json          @default("{}")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  analyses       AnalysisJob[]
+  listings       ProductListing[]
+
+  @@map("products")
+}
+
+model Source {
+  id          String      @id @default(uuid()) @db.Uuid
+  analysisId  String      @map("analysis_id") @db.Uuid
+  sourceName  String      @map("source_name") // domain, e.g. trendyol.com
+  sourceUrl   String      @map("source_url")
+  resolvedUrl String?     @map("resolved_url")
+  sourceType  String      @map("source_type") // origin | same_product | competitor | search
+  capturedAt  DateTime?   @map("captured_at")
+  status      String // pending | fetched | failed | rejected
+  failureReason String?   @map("failure_reason")
+  contentHash String?     @map("content_hash")
+  ref         String // stable evidence reference, e.g. S1
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  analysis    AnalysisJob      @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  listings    ProductListing[]
+  reviews     Review[]
+  scrapeUsage ScrapeUsage[]
+  questions   ProductQuestion[]
+
+  @@unique([analysisId, sourceUrl])
+  @@unique([analysisId, ref])
+  @@index([analysisId])
+  @@map("sources")
+}
+
+model ProductListing {
+  id                 String      @id @default(uuid()) @db.Uuid
+  analysisId         String      @map("analysis_id") @db.Uuid
+  productId          String?     @map("product_id") @db.Uuid
+  sourceId           String      @map("source_id") @db.Uuid
+  ref                String // evidence reference, e.g. L1
+  title              String?
+  price              Decimal?    @db.Decimal(14, 2)
+  currency           String?     @db.Char(3)
+  stockStatus        String      @map("stock_status") // in_stock | out_of_stock | limited | preorder | unknown
+  listingType        String      @map("listing_type") // same_product | competitor
+  variantMatchStatus String      @map("variant_match_status") // match | mismatch | uncertain | not_applicable
+  variantMatchReason String?     @map("variant_match_reason")
+  extraction         String // json_ld | microdata | meta | llm_grounded
+  rating             Decimal?    @db.Decimal(3, 2)
+  ratingCount        Int?        @map("rating_count")
+  capturedAt         DateTime    @map("captured_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  product  Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  source   Source      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([analysisId, ref])
+  @@index([analysisId])
+  @@map("product_listings")
+}
+
+model Review {
+  id                    String   @id @default(uuid()) @db.Uuid
+  sourceId              String   @map("source_id") @db.Uuid
+  ref                   String // evidence reference, e.g. R12
+  anonymizedReviewText  String   @map("anonymized_review_text")
+  rating                Decimal? @db.Decimal(3, 2)
+  textHash              String   @map("text_hash")
+  sentiment             String? // positive | negative | neutral | mixed
+  aspectCategory        String[] @map("aspect_category")
+  evidenceReference     String   @map("evidence_reference") // <source ref>/<review ref>
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, textHash])
+  @@index([sourceId])
+  @@map("reviews")
+}
+
+model ProductQuestion {
+  id          String   @id @default(uuid()) @db.Uuid
+  analysisId  String   @map("analysis_id") @db.Uuid
+  sourceId    String   @map("source_id") @db.Uuid
+  ref         String // Q1...
+  question    String
+  answer      String?
+  textHash    String   @map("text_hash")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  source   Source      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, textHash])
+  @@index([analysisId])
+  @@map("product_questions")
+}
+
+model Insight {
+  id               String   @id @default(uuid()) @db.Uuid
+  analysisId       String   @map("analysis_id") @db.Uuid
+  agentName        String   @map("agent_name")
+  insightType      String   @map("insight_type")
+  finding          String
+  evidenceIds      String[] @map("evidence_ids")
+  confidenceScore  Decimal? @map("confidence_score") @db.Decimal(4, 3)
+  validationStatus String   @map("validation_status") // grounded | unverified | rejected
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId, agentName])
+  @@map("insights")
+}
+
+model LlmUsage {
+  id              String     @id @default(uuid()) @db.Uuid
+  analysisId      String     @map("analysis_id") @db.Uuid
+  agentName       String     @map("agent_name")
+  provider        String
+  model           String
+  inputTokens     Int        @default(0) @map("input_tokens")
+  outputTokens    Int        @default(0) @map("output_tokens")
+  reasoningTokens Int        @default(0) @map("reasoning_tokens")
+  costUsd         Decimal?   @map("cost_usd") @db.Decimal(12, 6)
+  costSource      CostSource @default(unknown) @map("cost_source")
+  latencyMs       Int        @map("latency_ms")
+  status          String // success | error
+  errorCode       String?    @map("error_code")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId])
+  @@map("llm_usage")
+}
+
+model ScrapeUsage {
+  id           String     @id @default(uuid()) @db.Uuid
+  analysisId   String     @map("analysis_id") @db.Uuid
+  sourceId     String?    @map("source_id") @db.Uuid
+  requestUrl   String     @map("request_url")
+  method       String // normal | render | super | super_render | google_search
+  httpStatus   Int?       @map("http_status")
+  targetStatus Int?       @map("target_status")
+  creditsUsed  Int?       @map("credits_used")
+  costUsd      Decimal?   @map("cost_usd") @db.Decimal(12, 6)
+  costSource   CostSource @default(unknown) @map("cost_source")
+  status       String // success | error
+  latencyMs    Int        @map("latency_ms")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  source   Source?     @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([analysisId])
+  @@map("scrape_usage")
+}
+
+model MediaAsset {
+  id              String     @id @default(uuid()) @db.Uuid
+  analysisId      String     @map("analysis_id") @db.Uuid
+  mediaType       String     @map("media_type") // image | video
+  model           String
+  prompt          String
+  inputImageUrl   String     @map("input_image_url")
+  cacheKey        String     @map("cache_key")
+  requestId       String?    @unique @map("request_id")
+  status          String // pending | in_queue | in_progress | completed | failed | reused
+  providerUrl     String?    @map("provider_url")
+  mediaUrl        String?    @map("media_url")
+  thumbnailUrl    String?    @map("thumbnail_url")
+  width           Int?
+  height          Int?
+  durationSeconds Decimal?   @map("duration_seconds") @db.Decimal(6, 2)
+  costUsd         Decimal?   @map("cost_usd") @db.Decimal(12, 6)
+  costSource      CostSource @default(unknown) @map("cost_source")
+  reusedFromId    String?    @map("reused_from_id") @db.Uuid
+  fidelityFlag    String?    @map("fidelity_flag") // review_required when media may deviate from the real product
+  errorMessage    String?    @map("error_message")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  completedAt     DateTime?  @map("completed_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@unique([analysisId, mediaType])
+  @@index([cacheKey, status])
+  @@map("media_assets")
+}
+
+model Report {
+  id          String   @id @default(uuid()) @db.Uuid
+  analysisId  String   @map("analysis_id") @db.Uuid
+  reportType  String   @map("report_type") // buyer_report | seller_sales_kit
+  format      String // pdf | html
+  storageKey  String   @map("storage_key")
+  reportUrl   String   @map("report_url")
+  generatedAt DateTime @default(now()) @map("generated_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@unique([analysisId, format])
+  @@map("reports")
+}
+
+model AnalysisEvent {
+  id         BigInt   @id @default(autoincrement())
+  analysisId String   @map("analysis_id") @db.Uuid
+  type       String // stage | progress | warning | completed | failed
+  payload    Json
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  analysis AnalysisJob @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId, id])
+  @@map("analysis_events")
+}

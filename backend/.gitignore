@@ -1,0 +1,11 @@
+node_modules/
+dist/
+generated/
+.env
+.env.*
+!.env.example
+storage/
+coverage/
+*.log
+storage-test/
+benchmark/results/

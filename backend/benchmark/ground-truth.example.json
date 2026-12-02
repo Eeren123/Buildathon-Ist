@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "products": [
+    {
+      "id": "P01",
+      "role": "buyer",
+      "productUrl": "https://www.store-a.example/urun/marka-model-128gb-siyah",
+      "product": { "brand": "Marka", "model": "Model", "variant": "128 GB Siyah" },
+      "listings": [
+        { "url": "https://www.store-a.example/urun/marka-model-128gb-siyah", "sameProduct": true, "price": 24999.9, "currency": "TRY", "stockStatus": "in_stock" },
+        { "url": "https://www.store-b.example/p/marka-model-256gb", "sameProduct": false, "price": 27999, "currency": "TRY", "stockStatus": "out_of_stock" }
+      ],
+      "reviews": [
+        { "text": "Bataryası iki gün gidiyor.", "sentiment": "positive", "aspects": ["battery_power"] },
+        { "text": "Gece çekimleri zayıf.", "sentiment": "negative", "aspects": ["performance"] }
+      ],
+      "verifiedBy": "isim",
+      "verifiedAt": "2026-12-02"
+    }
+  ]
+}
