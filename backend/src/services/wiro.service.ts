@@ -152,7 +152,12 @@ export class WiroLlmClient implements LlmClient {
       const { content, usage } = await this.call(req, messages, responseFormat, info);
       const parsed = safeJson(content);
       const result = parsed.ok ? req.schema.safeParse(parsed.value) : null;
-      if (result?.success) return { data: result.data, usage };
+      if (result?.success) {
+        await req.onUsage?.(usage);
+        return { data: result.data, usage };
+      }
+      // Billed call whose output failed schema validation: recorded as an error for the schema-validity metric.
+      await req.onUsage?.({ ...usage, status: "error", errorCode: "INVALID_OUTPUT" });
       const problem = parsed.ok ? result!.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : "output was not valid JSON";
       logger.warn({ agent: req.agentName, model: req.model, round, problem }, "wiro output failed schema validation");
       if (round === 0) {
@@ -236,8 +241,7 @@ export class WiroLlmClient implements LlmClient {
         const choice = json.choices?.[0];
         const content = typeof choice?.message?.content === "string" ? choice.message.content : "";
         if (choice?.finish_reason === "length") usage.errorCode = "TRUNCATED";
-        await req.onUsage?.(usage);
-        return { content, usage };
+        return { content, usage }; // usage is recorded by generateJson after validation
       },
       { retries: 2, baseDelayMs: 2_000 },
     );

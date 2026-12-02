@@ -8,3 +8,4 @@ storage/
 coverage/
 *.log
 storage-test/
+benchmark/results/
