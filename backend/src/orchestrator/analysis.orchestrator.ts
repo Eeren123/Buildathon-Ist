@@ -168,7 +168,8 @@ export class AnalysisOrchestrator {
           ctx.warn("REVIEW_PAGE_FAILED", `Review page of ${h.store} could not be fetched; reviews on its product page were still used.`);
         }
         const ds = buildDataset({ product, pages: all });
-        data = { product, ...ds, searchQueries: discovery.queries, discoveryNotes: discovery.notes };
+        const storeSummaries = Object.fromEntries(harvest.filter((h) => h.summary).map((h) => [h.sourceRef, h.summary!]));
+        data = { product, ...ds, searchQueries: discovery.queries, discoveryNotes: discovery.notes, storeSummaries };
         await this.analyses.saveCheckpoint(analysisId, "collected", data);
         await this.analyses.setStage(analysisId, "normalizing_data", "done");
       }
@@ -197,7 +198,7 @@ export class AnalysisOrchestrator {
         });
       });
       const customerP = this.stageOnce(analysisId, "analyzing_customer", "customer", async () => {
-        const res = await runCustomerAgent(ctx, productName, data!.reviews, data!.questions, Object.fromEntries(data!.sources.map((s) => [s.ref, s.name])));
+        const res = await runCustomerAgent(ctx, productName, data!.reviews, data!.questions, Object.fromEntries(data!.sources.map((s) => [s.ref, s.name])), data!.storeSummaries ?? {});
         await this.products.saveReviewLabels(analysisId, res.labels);
         return res;
       });

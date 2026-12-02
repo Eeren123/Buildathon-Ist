@@ -46,7 +46,11 @@ export function StoreBreakdown({ bySource }) {
           <div key={r.sourceRef} className="store-row">
             <div className="store-head">
               <strong>{r.store}</strong>
-              <span>{r.reviewCount} yorum{Number.isFinite(r.averageRating) ? ` · ★ ${r.averageRating.toLocaleString("tr-TR")}` : ""}</span>
+              <span>
+                {Number.isFinite(r.storeTotalRatings)
+                  ? `Mağazada ${r.storeTotalRatings.toLocaleString("tr-TR")} değerlendirme${Number.isFinite(r.storeAverageRating) ? ` · ★ ${r.storeAverageRating.toLocaleString("tr-TR")}` : ""} · ${r.reviewCount} yorum metni analiz edildi`
+                  : `${r.reviewCount} yorum${Number.isFinite(r.averageRating) ? ` · ★ ${r.averageRating.toLocaleString("tr-TR")}` : ""}`}
+              </span>
             </div>
             <div className="store-bar-track" style={{ width: `${Math.max(18, (r.reviewCount / maxReviews) * 100)}%` }}>
               <div className="viz-stack" role="img" aria-label={`${r.store}: ${r.segments.map((s) => `${s.label} %${s.percent}`).join(", ")}`}>

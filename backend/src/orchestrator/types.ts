@@ -99,4 +99,6 @@ export interface CollectedData {
   questions: QuestionRecord[];
   searchQueries: string[];
   discoveryNotes: string[];
+  /** Store-wide rating summaries per source ref (all ratings on that store, not only the texts we read). */
+  storeSummaries?: Record<string, { totalRatings: number | null; averageRating: number | null; starCounts: Record<"1" | "2" | "3" | "4" | "5", number> | null }>;
 }

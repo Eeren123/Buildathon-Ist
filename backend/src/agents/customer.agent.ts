@@ -52,7 +52,13 @@ export interface SourceVoice {
   sentimentDistribution: Record<Sentiment, number>;
   topLiked: { feature: string; mentions: number }[];
   topComplaints: { feature: string; mentions: number }[];
+  /** Store-wide figures over ALL ratings on that store (null when the store does not publish them). */
+  storeTotalRatings: number | null;
+  storeAverageRating: number | null;
+  storeStarCounts: Record<"1" | "2" | "3" | "4" | "5", number> | null;
 }
+
+export type StoreSummaries = Record<string, { totalRatings: number | null; averageRating: number | null; starCounts: Record<"1" | "2" | "3" | "4" | "5", number> | null }>;
 
 export interface CustomerAnalysis {
   aggregates: CustomerAggregates;
@@ -110,7 +116,7 @@ export function aggregateLabels(labels: ReviewLabel[], reviewCount: number, ques
 }
 
 /** Per-store counts: review volume, star average, sentiment split and the store's own top features. */
-export function aggregateBySource(reviews: ReviewRecord[], labels: ReviewLabel[], storeNames: Record<string, string>): SourceVoice[] {
+export function aggregateBySource(reviews: ReviewRecord[], labels: ReviewLabel[], storeNames: Record<string, string>, summaries: StoreSummaries = {}): SourceVoice[] {
   const byRef = new Map(labels.map((l) => [l.ref, l]));
   const groups = new Map<string, ReviewRecord[]>();
   for (const r of reviews) groups.set(r.sourceRef, [...(groups.get(r.sourceRef) ?? []), r]);
@@ -129,6 +135,9 @@ export function aggregateBySource(reviews: ReviewRecord[], labels: ReviewLabel[]
         sentimentDistribution: agg.sentimentDistribution,
         topLiked: pick(agg.likedRanked),
         topComplaints: pick(agg.complaintsRanked),
+        storeTotalRatings: summaries[sourceRef]?.totalRatings ?? null,
+        storeAverageRating: summaries[sourceRef]?.averageRating ?? null,
+        storeStarCounts: summaries[sourceRef]?.starCounts ?? null,
       };
     })
     .sort((a, b) => b.reviewCount - a.reviewCount);
@@ -140,6 +149,7 @@ export async function runCustomerAgent(
   reviews: ReviewRecord[],
   questions: QuestionRecord[],
   storeNames: Record<string, string> = {},
+  storeSummaries: StoreSummaries = {},
 ): Promise<CustomerAnalysis> {
   const notes: string[] = [];
   const analyzed = interleaveBySource(reviews).slice(0, env.MAX_REVIEWS_ANALYZED);
@@ -175,7 +185,7 @@ export async function runCustomerAgent(
   for (const l of results.flat()) if (!byRef.has(l.ref)) byRef.set(l.ref, l);
   const labels = [...byRef.values()];
   const aggregates = aggregateLabels(labels, analyzed.length, questions.length);
-  aggregates.bySource = aggregateBySource(analyzed, labels, storeNames);
+  aggregates.bySource = aggregateBySource(analyzed, labels, storeNames, storeSummaries);
   aggregates.reviewSentiment = Object.fromEntries(labels.map((l) => [l.ref, l.sentiment]));
   if (analyzed.length > 0 && labels.length === 0) {
     // Nothing could be classified: this module failed (other modules keep their results).
@@ -192,8 +202,11 @@ export async function runCustomerAgent(
     recurringProblems: aggregates.recurringProblems,
     byStore: aggregates.bySource.map((b) => ({
       store: b.store,
-      reviewCount: b.reviewCount,
-      averageRating: b.averageRating,
+      reviewTextsAnalyzed: b.reviewCount,
+      averageRatingOfAnalyzedTexts: b.averageRating,
+      storeTotalRatings: b.storeTotalRatings,
+      storeAverageRating: b.storeAverageRating,
+      storeStarCounts: b.storeStarCounts,
       sentimentDistribution: b.sentimentDistribution,
       topLiked: b.topLiked,
       topComplaints: b.topComplaints,

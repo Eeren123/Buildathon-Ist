@@ -21,6 +21,17 @@ export interface StoreReviewAdapter {
   /** Public review page for a product URL, or null when the product page itself holds the reviews. */
   reviewUrl(productUrl: string): string;
   extract(html: string): ExtractedReview[];
+  /** URL of review page n (2, 3, …) when the store paginates its review list. */
+  pageUrl?(reviewUrl: string, page: number): string;
+  /** Store-wide rating summary (covers ALL reviews of the product, not only the ones whose text we read). */
+  summary?(html: string): StoreReviewSummary | null;
+}
+
+export interface StoreReviewSummary {
+  totalRatings: number | null;
+  averageRating: number | null;
+  /** Star → count over all ratings on the store, when the store publishes it. */
+  starCounts: Record<"1" | "2" | "3" | "4" | "5", number> | null;
 }
 
 const MAX_REVIEWS_PER_SOURCE = 60;
@@ -77,6 +88,11 @@ export const trendyolAdapter: StoreReviewAdapter = {
     }
     return dedupe(out);
   },
+  summary(html) {
+    const m = /"ratingScore"\s*:\s*\{\s*"averageRating"\s*:\s*([\d.]+)\s*,\s*"commentCount"\s*:\s*(\d+)\s*,\s*"totalCount"\s*:\s*(\d+)/.exec(html);
+    if (!m) return null;
+    return { totalRatings: Number(m[3]), averageRating: Math.round(Number(m[1]) * 100) / 100, starCounts: null };
+  },
 };
 
 export const hepsiburadaAdapter: StoreReviewAdapter = {
@@ -87,6 +103,28 @@ export const hepsiburadaAdapter: StoreReviewAdapter = {
     u.pathname = u.pathname.replace(/\/+$/, "").replace(/-yorumlari$/, "") + "-yorumlari";
     return u.toString();
   },
+  pageUrl(reviewUrl, page) {
+    const u = new URL(reviewUrl);
+    u.searchParams.set("sayfa", String(page));
+    return u.toString();
+  },
+  summary(html) {
+    const plain = html.replace(/\\"/g, '"');
+    const counts = /"starCounts"\s*:\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/.exec(plain);
+    let starCounts: StoreReviewSummary["starCounts"] = null;
+    if (counts) {
+      const c = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
+      for (const m of counts[1]!.matchAll(/"star"\s*:\s*([1-5])\s*,\s*"starCount"\s*:\s*(\d+)/g)) c[m[1] as keyof typeof c] = Number(m[2]);
+      if (Object.values(c).some((n) => n > 0)) starCounts = c;
+    }
+    const total = /"review_count"\s*:\s*"(\d+)"/.exec(plain);
+    const rate = /"review_rate"\s*:\s*"([\d,.]+)"/.exec(plain);
+    const totalRatings = starCounts ? Object.values(starCounts).reduce((a, b) => a + b, 0) : total ? Number(total[1]) : null;
+    let averageRating = rate ? Number(rate[1]!.replace(",", ".")) : null;
+    if (starCounts && totalRatings) averageRating = Math.round((Object.entries(starCounts).reduce((a, [k, v]) => a + Number(k) * v, 0) / totalRatings) * 100) / 100;
+    if (totalRatings === null && averageRating === null) return null;
+    return { totalRatings, averageRating, starCounts };
+  },
   extract(html) {
     const out: (ExtractedReview | null)[] = [];
     // Embedded state JSON (plain or string-escaped inside another JSON document):
@@ -96,15 +134,14 @@ export const hepsiburadaAdapter: StoreReviewAdapter = {
       const open = new RegExp(`${q}review${q}\\s*:\\s*\\{${q}content${q}\\s*:\\s*${q}`, "g");
       const starts = [...html.matchAll(open)].map((m) => m.index! + m[0].length);
       starts.forEach((from, i) => {
-        const close = esc ? html.indexOf('\\",', from) : findStringEnd(html, from);
+        const close = esc ? findEscapedStringEnd(html, from) : findStringEnd(html, from);
         if (close < 0) return;
         const raw = html.slice(from, close);
         const once = decodeJsonString(raw);
-        const text = esc && once ? (decodeJsonString(once) ?? once) : once;
-        // The star field sits in the same review object, before the content (≈2 KB window, never past the previous review).
-        const windowStart = Math.max(i > 0 ? starts[i - 1]! : 0, from - 6_000);
-        const stars = [...html.slice(windowStart, from).matchAll(new RegExp(`${q}star${q}\\s*:\\s*(\\d)`, "g"))];
-        const star = stars.at(-1);
+        const text = esc && once ? (decodeJsonString(once) ?? once.replace(/\\n/g, " ").replace(/\\"/g, '"')) : once;
+        // The review's own star follows its content: "review":{"content":"…","star":5,…}
+        // (featureStars elsewhere in the object are per-feature scores and are ignored).
+        const star = new RegExp(`^${q}\\s*\\}?\\s*,\\s*${q}star${q}\\s*:\\s*(\\d)`).exec(html.slice(close, close + 40));
         if (text) out.push(makeReview(text, star ? Number(star[1]) : null));
       });
       const found = dedupe(out);
@@ -114,6 +151,20 @@ export const hepsiburadaAdapter: StoreReviewAdapter = {
     return [];
   },
 };
+
+/**
+ * End of a string inside a string-escaped JSON document: the closing quote appears as \" (one backslash);
+ * quotes inside the text appear as \\\" (three). Returns the index of that backslash.
+ */
+function findEscapedStringEnd(s: string, from: number): number {
+  for (let i = from; i < s.length; i++) {
+    if (s[i] !== '"') continue;
+    let n = 0;
+    for (let j = i - 1; j >= from && s[j] === "\\"; j--) n++;
+    if (n === 1) return i - 1;
+  }
+  return -1;
+}
 
 /** Index of the closing quote of a JSON string that starts at `from`. */
 function findStringEnd(s: string, from: number): number {
@@ -172,27 +223,50 @@ export interface HarvestTarget {
   page: ExtractedPage | null;
 }
 
+export interface HarvestResult {
+  sourceRef: string;
+  store: string;
+  added: number;
+  pages: number;
+  status: "ok" | "no_reviews" | "failed";
+  summary: StoreReviewSummary | null;
+}
+
 /**
- * Fetch each store's review page and add the reviews to that store's page.
+ * Fetch each store's review page(s) and add the reviews to that store's page.
+ * Paginated stores are read up to REVIEW_MAX_PAGES pages; the store-wide rating summary
+ * (all reviews, e.g. 3,840 ratings) is captured from the first page.
  * Failures never fail the analysis: the store simply keeps the reviews already on its product page.
  */
-export async function harvestReviews(ctx: AgentContext, targets: HarvestTarget[]): Promise<{ sourceRef: string; store: string; added: number; status: string }[]> {
+export async function harvestReviews(ctx: AgentContext, targets: HarvestTarget[]): Promise<HarvestResult[]> {
   const eligible = targets.filter((t) => t.page && t.source.status === "fetched" && t.source.type !== "competitor" && adapterFor(t.source.resolvedUrl ?? t.source.url));
-  return mapWithConcurrency(eligible, env.SCRAPE_CONCURRENCY, async (t) => {
+  return mapWithConcurrency(eligible, env.SCRAPE_CONCURRENCY, async (t): Promise<HarvestResult> => {
     const productUrl = t.source.resolvedUrl ?? t.source.url;
     const adapter = adapterFor(productUrl)!;
     const store = domainOf(productUrl);
-    try {
-      const url = adapter.reviewUrl(productUrl);
-      await assertSafePublicUrl(url, { denylist: parseList(env.URL_DENYLIST) });
-      const res = await scrapeWithUsage(ctx, url, t.source.ref, { needsContent: (html) => html.length > 2_000 });
-      let found = adapter.extract(res.html);
-      // Structured data on the review page (if any) is a second deterministic path.
-      if (!found.length) found = extractPage(res.html, 2_000).reviews;
-      const added = mergeReviews(t.page!, found);
-      return { sourceRef: t.source.ref, store, added, status: found.length ? "ok" : "no_reviews" };
-    } catch {
-      return { sourceRef: t.source.ref, store, added: 0, status: "failed" };
+    const result: HarvestResult = { sourceRef: t.source.ref, store, added: 0, pages: 0, status: "failed", summary: null };
+    const first = adapter.reviewUrl(productUrl);
+    const maxPages = adapter.pageUrl ? env.REVIEW_MAX_PAGES : 1;
+    for (let n = 1; n <= maxPages; n++) {
+      if (t.page!.reviews.length >= env.REVIEW_MAX_PER_SOURCE) break;
+      const url = n === 1 ? first : adapter.pageUrl!(first, n);
+      try {
+        await assertSafePublicUrl(url, { denylist: parseList(env.URL_DENYLIST) });
+        const res = await scrapeWithUsage(ctx, url, t.source.ref, { needsContent: (html) => html.length > 2_000 });
+        if (n === 1) result.summary = adapter.summary?.(res.html) ?? null;
+        let found = adapter.extract(res.html);
+        if (!found.length && n === 1) found = extractPage(res.html, 2_000).reviews; // structured data fallback
+        const room = env.REVIEW_MAX_PER_SOURCE - t.page!.reviews.length;
+        const added = mergeReviews(t.page!, found.slice(0, Math.max(0, room)));
+        result.pages = n;
+        result.added += added;
+        result.status = result.added > 0 || found.length ? "ok" : "no_reviews";
+        if (added === 0) break; // last page reached (or the store ignored the page parameter)
+      } catch {
+        if (n === 1) return result; // first page failed: store keeps its product-page reviews
+        break;
+      }
     }
+    return result;
   });
 }

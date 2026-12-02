@@ -206,6 +206,9 @@ export const analysisResult = z
               sentimentDistribution: z.object({ positive: z.number(), negative: z.number(), neutral: z.number(), mixed: z.number() }),
               topLiked: z.array(z.object({ feature: z.string(), mentions: z.number().int() })),
               topComplaints: z.array(z.object({ feature: z.string(), mentions: z.number().int() })),
+              storeTotalRatings: z.number().int().nullable().openapi({ description: "All ratings the store shows for this product (not only the analyzed texts)" }),
+              storeAverageRating: z.number().nullable(),
+              storeStarCounts: z.object({ "1": z.number().int(), "2": z.number().int(), "3": z.number().int(), "4": z.number().int(), "5": z.number().int() }).nullable(),
             }),
           )
           .openapi({ description: "Per-marketplace customer voice (backend counts), most reviews first" }),

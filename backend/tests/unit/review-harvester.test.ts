@@ -24,13 +24,23 @@ describe("store review adapters", () => {
   });
 
   it("Hepsiburada: reads escaped embedded review JSON with its star", () => {
-    const html = `<script>window.x="{\\"star\\":4,\\"customer\\":{\\"name\\":\\"Kıvanç T\\"},\\"review\\":{\\"content\\":\\"Paketleme kötüydü ama termos iyi\\",\\"x\\":1}},{\\"star\\":1,\\"review\\":{\\"content\\":\\"Ezik geldi\\",\\"x\\":1}}"</script>`;
+    const html = `<script>window.x="{\\"customer\\":{\\"name\\":\\"Kıvanç T\\"},\\"review\\":{\\"content\\":\\"Paketleme kötüydü ama termos iyi\\"},\\"star\\":4,\\"featureStars\\":[{\\"star\\":5}]},{\\"review\\":{\\"content\\":\\"Ezik geldi, \\\\\\"kutu\\\\\\" yırtık\\"},\\"star\\":1}"</script>`;
     const r = hepsiburadaAdapter.extract(html);
     expect(r.map((x) => [x.rating, x.text])).toEqual([
       [4, "Paketleme kötüydü ama termos iyi"],
-      [1, "Ezik geldi"],
+      [1, 'Ezik geldi, "kutu" yırtık'],
     ]);
     expect(JSON.stringify(r)).not.toContain("Kıvanç");
+  });
+
+  it("Hepsiburada: store-wide star counts and pagination", () => {
+    const html = `x="\\"starCounts\\":{\\"1\\":{\\"star\\":1,\\"starCount\\":221},\\"2\\":{\\"star\\":2,\\"starCount\\":18},\\"3\\":{\\"star\\":3,\\"starCount\\":39},\\"4\\":{\\"star\\":4,\\"starCount\\":145},\\"5\\":{\\"star\\":5,\\"starCount\\":3417}}"`;
+    expect(hepsiburadaAdapter.summary!(html)).toEqual({ totalRatings: 3840, averageRating: 4.7, starCounts: { "1": 221, "2": 18, "3": 39, "4": 145, "5": 3417 } });
+    expect(hepsiburadaAdapter.pageUrl!("https://www.hepsiburada.com/x-pm-HBC1-yorumlari", 2)).toBe("https://www.hepsiburada.com/x-pm-HBC1-yorumlari?sayfa=2");
+  });
+
+  it("Trendyol: store-wide rating score", () => {
+    expect(trendyolAdapter.summary!(`"ratingScore":{"averageRating":4.572158867479355,"commentCount":2726,"totalCount":5086}`)).toEqual({ totalRatings: 5086, averageRating: 4.57, starCounts: null });
   });
 
   it("Amazon: reads review cards with star class", () => {

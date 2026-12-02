@@ -26,7 +26,7 @@ export function customerSynthesisPrompt(input: string, language: string) {
 - purchaseBarriers: reasons customers hesitate or would not buy (from negative reviews and questions).
 - preSaleQuestions: what people ask before buying (from Q<n> questions; empty if none).
 - customerExpectations: what customers expect from this product.
-- storeComparison: 2-4 observations comparing the marketplaces in byStore (review volume, average stars, sentiment split, store-specific complaints such as packaging/delivery vs. product issues). Name the store in each text. Only compare stores that have reviews; if there is a single store, return one item saying so.
+- storeComparison: 2-4 observations comparing the marketplaces in byStore (store-wide rating totals/averages/star counts when present — these cover ALL ratings on that store, while reviewTextsAnalyzed is the sample whose text was read; review volume, average stars, sentiment split, store-specific complaints such as packaging/delivery vs. product issues). Name the store in each text. Only compare stores that have reviews; if there is a single store, return one item saying so.
 - overallSummary: 2-3 sentences reading all stores together for a SELLER about to launch this product: what the market praises, what it punishes, and what to fix or emphasize.
 Cite R<n>/Q<n> ids for every item. Do not state counts that are not in the input.`,
       language,
