@@ -173,7 +173,7 @@ export class MediaService {
       logger.warn({ assetId, err: safeMessage(err) }, "could not copy media to storage; keeping provider URL");
     }
     const price = await this.fal.unitPrice(asset.model);
-    const cost = price && price.currency === "USD" ? price.unitPrice * (price.unit === "second" ? env.FAL_VIDEO_DURATION_SECONDS : 1) : null;
+    const cost = price && price.currency === "USD" ? price.unitPrice * (/^seconds?$/.test(price.unit) ? env.FAL_VIDEO_DURATION_SECONDS : 1) : null;
     await this.db.mediaAsset.update({
       where: { id: assetId },
       data: {

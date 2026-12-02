@@ -79,6 +79,26 @@ describe("ScrapeDoClient", () => {
   });
 });
 
+describe("Google redirect resolution", () => {
+  it("replaces goto links with destinations and drops unresolved ones", async () => {
+    const f = fakeFetch((url) => {
+      const u = new URL(url);
+      if (u.pathname === "/plugin/google/search")
+        return Response.json({ organic_results: [
+          { position: 1, title: "A", link: "https://www.google.com.tr/goto?url=CAES1" },
+          { position: 2, title: "B", link: "https://www.google.com.tr/goto?url=BAD" },
+          { position: 3, title: "C", link: "https://direct.example.com/p" },
+        ] });
+      const target = u.searchParams.get("url")!;
+      return target.endsWith("CAES1") ? Response.json({ destination: "https://store.example.com/x", credits_used: 0 }) : new Response("{}", { status: 502 });
+    });
+    const r = await new ScrapeDoClient("T", f.fn).search("q");
+    expect(r.results.map((x) => x.link)).toEqual(["https://store.example.com/x", "https://direct.example.com/p"]);
+    const gotoCall = f.calls.find((c) => c.url.includes("/plugin/google/goto"))!;
+    expect(new URL(gotoCall.url).searchParams.get("url")).toBe("https://www.google.com.tr/goto?url=CAES1");
+  });
+});
+
 describe("WiroLlmClient", () => {
   const schema = z.object({ answer: z.string(), score: z.number().nullable() });
   const modelInfo = (modes: string[]) =>

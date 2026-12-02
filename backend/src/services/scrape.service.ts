@@ -1,7 +1,7 @@
 import { env, integrations } from "../config/env";
 import { AppError } from "../utils/errors";
 import { logger, scrubUrl } from "../utils/logger";
-import { withRetry } from "../utils/retry";
+import { mapWithConcurrency, withRetry } from "../utils/retry";
 
 /**
  * Scrape.do adapter (https://scrape.do/documentation/).
@@ -69,8 +69,13 @@ export class ScrapeDoClient implements ScrapeClient {
     if (opts.escalate !== false && env.SCRAPEDO_ALLOW_SUPER) ladder.push("super", "super_render");
     const attempts: ScrapeAttempt[] = [];
     let lastError: AppError | undefined;
+    const started = Date.now();
 
     for (const method of ladder) {
+      if (Date.now() - started > env.SCRAPE_SOURCE_DEADLINE_MS) {
+        lastError ??= new AppError("SCRAPE_TIMEOUT", "Source time budget exhausted.", 504);
+        break; // per-source time budget: never spend minutes on one page
+      }
       try {
         const res = await this.fetchOnce(url, method, attempts);
         const usable = res.targetStatus === null || res.targetStatus < 400;
@@ -126,7 +131,11 @@ export class ScrapeDoClient implements ScrapeClient {
         if (res.status === 401) throw new AppError("SCRAPE_FAILED", "Scrape.do rejected the token or the account has no credits.", 401);
         if (res.status === 429) throw new AppError("SCRAPE_FAILED", "Scrape.do concurrency limit reached.", 429, { retryable: true });
         if (res.status === 502 || res.status === 510 || res.status >= 500) {
-          throw new AppError("SCRAPE_FAILED", `Scrape.do request failed (HTTP ${res.status}).`, 502, { retryable: res.status === 502 });
+          // A 502 that took the full timeout is a target timeout: retrying the same method rarely helps.
+          const timedOut = attempt.latencyMs >= env.SCRAPEDO_TIMEOUT_MS - 2_000;
+          throw new AppError(timedOut ? "SCRAPE_TIMEOUT" : "SCRAPE_FAILED", `Scrape.do request failed (HTTP ${res.status}${timedOut ? ", timeout" : ""}).`, 502, {
+            retryable: res.status === 502 && !timedOut,
+          });
         }
         attempt.ok = res.status < 400;
         logger.debug({ url: scrubUrl(url), method, status: res.status, credits: attempt.creditsUsed }, "scrape.do response");
@@ -140,7 +149,7 @@ export class ScrapeDoClient implements ScrapeClient {
           attempts,
         };
       },
-      { retries: 2, baseDelayMs: 1_000 },
+      { retries: 1, baseDelayMs: 1_000 },
     );
   }
 
@@ -173,7 +182,7 @@ export class ScrapeDoClient implements ScrapeClient {
       throw new AppError("SEARCH_FAILED", `Search failed (HTTP ${res.status}).`, 502, { internal: json?.message ?? json?.error, details: { attempt } });
     }
     attempt.ok = true;
-    const results = (json.organic_results ?? [])
+    const raw = (json.organic_results ?? [])
       .map((r) => r as Record<string, unknown>)
       .filter((r) => typeof r.link === "string")
       .map((r) => ({
@@ -183,7 +192,40 @@ export class ScrapeDoClient implements ScrapeClient {
         source: typeof r.source === "string" ? r.source : null,
         position: Number(r.position ?? 0),
       }));
+    // The search response can still contain Google redirect links; resolve them to the real store URL.
+    const resolved = await mapWithConcurrency(raw, 3, async (r) => {
+      if (!isGoogleRedirect(r.link)) return r;
+      const destination = await this.resolveGoogleRedirect(r.link);
+      return destination ? { ...r, link: destination } : null;
+    });
+    const results = resolved.filter((r): r is NonNullable<typeof r> => r !== null);
     return { query, results, attempt };
+  }
+
+  /**
+   * GET /plugin/google/goto (0 credits, paid plans). Returns null when the link cannot be resolved;
+   * an unresolved Google redirect is never used as a source.
+   */
+  async resolveGoogleRedirect(link: string): Promise<string | null> {
+    const p = new URLSearchParams({ token: this.token, url: link });
+    try {
+      const res = await this.fetchFn(`${this.baseUrl}/plugin/google/goto?${p.toString()}`, { signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) return null;
+      const json = (await res.json()) as { destination?: unknown };
+      const dest = typeof json.destination === "string" ? json.destination : null;
+      return dest && /^https?:\/\//.test(dest) && !isGoogleRedirect(dest) ? dest : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+export function isGoogleRedirect(link: string): boolean {
+  try {
+    const u = new URL(link);
+    return /(^|\.)google\.[a-z.]+$/.test(u.hostname) && (u.pathname === "/goto" || u.pathname === "/url");
+  } catch {
+    return false;
   }
 }
 

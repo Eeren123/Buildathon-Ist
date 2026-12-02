@@ -192,8 +192,9 @@ export async function collectSources(ctx: AgentContext, discovered: DiscoveredSo
 /** For pages without structured price/reviews, ask Wiro for verbatim quotes and keep only what is verifiably on the page. */
 export async function enrichWithLlm(ctx: AgentContext, url: string, page: ExtractedPage): Promise<void> {
   const needsPrice = page.price === null;
+  const needsStock = page.stockStatus === "unknown";
   const needsReviews = page.reviews.length === 0 && page.text.length > 1_500;
-  if (!needsPrice && !needsReviews) return;
+  if (!needsPrice && !needsReviews && !needsStock) return;
   try {
     const prompt = listingPrompt(url, page.text, ctx.language);
     const { data } = await ctx.llm.generateJson({

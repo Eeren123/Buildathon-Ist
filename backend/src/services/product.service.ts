@@ -6,7 +6,7 @@ import { normalizeStock, parsePrice } from "../utils/currency";
 import { AppError } from "../utils/errors";
 import { extractPage, looksLikeProductPage, type ExtractedPage } from "./extraction.service";
 import type { ScrapeResult } from "./scrape.service";
-import { scrapeWithUsage } from "./source-planner.service";
+import { enrichWithLlm, scrapeWithUsage } from "./source-planner.service";
 import { isVerbatim } from "./validation.service";
 
 /**
@@ -74,6 +74,9 @@ export async function resolveProduct(ctx: AgentContext, productUrl: string): Pro
       ctx.warn("LLM_IDENTITY_FAILED", "Wiro could not complete product identification; using structured data only.");
     }
   }
+
+  // The user's own page: if structured data has no price/stock, extract verbatim-grounded values with Wiro.
+  if (page.price === null || page.stockStatus === "unknown") await enrichWithLlm(ctx, productUrl, page);
 
   if (!page.title && !page.brand && !page.model) {
     throw new AppError("PRODUCT_NOT_FOUND", "No product could be identified on this page.", 422);

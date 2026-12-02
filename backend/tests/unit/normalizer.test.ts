@@ -41,6 +41,12 @@ describe("matchVariant", () => {
     expect(matchVariant(withGtin, cand("totally different title", { gtin: "8690000000012" })).status).toBe("match");
     expect(matchVariant(withGtin, cand("Acme Phone X12 128 GB Siyah", { gtin: "8690000000099" })).status).toBe("mismatch");
   });
+  it("matches on an exact manufacturer part number even without color in the title", () => {
+    const logi: ProductIdentity = { brand: "Logitech", model: "910-006559", variant: "Siyah", category: null, title: "Logitech MX Master 3S Siyah", gtin: null, mpn: null, sku: null };
+    expect(matchVariant(logi, cand("Logitech MX MASTER 3S Kablosuz Performans Mouse - 910-006559"))).toMatchObject({ status: "match" });
+    expect(matchVariant(logi, cand("Logitech MX Master 3S Kablosuz Mouse")).status).toBe("uncertain");
+    expect(matchVariant(logi, cand("Logitech MX Master 3S 910-006560 Beyaz")).status).toBe("mismatch");
+  });
   it("builds a stable fingerprint", () => {
     expect(productFingerprint(ref)).toBe("acme|phone x12|128 gb siyah");
   });

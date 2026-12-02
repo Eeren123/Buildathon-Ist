@@ -15,11 +15,14 @@ const optionalSecret = z
   .optional()
   .transform((v) => (v && v.trim() !== "" ? v.trim() : undefined));
 
+/** Treat empty strings (e.g. `KEY=` in .env) as "not set" for optional values. */
+const opt = <T extends z.ZodType>(inner: T) => z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), inner.optional());
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  PUBLIC_BASE_URL: z.string().url().optional(), // used for fal webhooks + local file URLs
+  PUBLIC_BASE_URL: opt(z.string().url()), // used for fal webhooks + local file URLs
   CORS_ORIGINS: z.string().default(""),
 
   DATABASE_URL: z.string().min(1),
@@ -40,10 +43,11 @@ const schema = z.object({
   // --- Scrape.do (https://scrape.do/documentation) ---
   SCRAPEDO_TOKEN: optionalSecret,
   SCRAPEDO_BASE_URL: z.string().url().default("https://api.scrape.do"),
-  SCRAPEDO_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(60_000),
-  SCRAPEDO_GEO_CODE: z.string().optional(),
+  SCRAPEDO_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(45_000),
+  SCRAPE_SOURCE_DEADLINE_MS: z.coerce.number().int().min(10_000).default(90_000),
+  SCRAPEDO_GEO_CODE: opt(z.string()),
   // Credits -> USD depends on the subscription plan, so it is user supplied.
-  SCRAPEDO_USD_PER_CREDIT: z.coerce.number().nonnegative().optional(),
+  SCRAPEDO_USD_PER_CREDIT: opt(z.coerce.number().nonnegative()),
   SCRAPEDO_ALLOW_SUPER: bool.default(true),
   SEARCH_GOOGLE_DOMAIN: z.string().default("google.com.tr"),
   SEARCH_GL: z.string().default("tr"),
@@ -62,16 +66,16 @@ const schema = z.object({
   MEDIA_REUSE_TTL_HOURS: z.coerce.number().nonnegative().default(72),
 
   // --- Storage (S3-compatible / Cloudflare R2, else local disk) ---
-  S3_BUCKET: z.string().optional(),
+  S3_BUCKET: opt(z.string()),
   S3_REGION: z.string().default("auto"),
-  S3_ENDPOINT: z.string().url().optional(),
+  S3_ENDPOINT: opt(z.string().url()),
   S3_ACCESS_KEY_ID: optionalSecret,
   S3_SECRET_ACCESS_KEY: optionalSecret,
-  S3_PUBLIC_BASE_URL: z.string().url().optional(),
+  S3_PUBLIC_BASE_URL: opt(z.string().url()),
   LOCAL_STORAGE_DIR: z.string().default("./storage"),
 
   // --- PDF ---
-  CHROMIUM_EXECUTABLE_PATH: z.string().optional(),
+  CHROMIUM_EXECUTABLE_PATH: opt(z.string()),
 
   // --- Pipeline limits ---
   MAX_SAME_PRODUCT_SOURCES: z.coerce.number().int().min(1).max(8).default(4),

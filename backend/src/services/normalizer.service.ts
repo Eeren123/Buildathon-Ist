@@ -81,6 +81,13 @@ export function matchVariant(
   }
   if (ref.mpn && candidate.mpn && norm(ref.mpn) === norm(candidate.mpn)) return { status: "match", reason: "MPN identical" };
 
+  // A manufacturer part number (e.g. 910-006559) identifies one exact variant: if the reference's code
+  // appears verbatim in the candidate title, it is the same product and variant.
+  const partCodes = [ref.mpn, ref.sku, ref.model].filter((c): c is string => Boolean(c && /\d/.test(c) && /^[A-Za-z0-9-]{6,}$/.test(c.trim()) && /[-\d]{6,}/.test(c)));
+  const candCompact = norm(candidate.title ?? "").replace(/\s+/g, "");
+  const codeHit = partCodes.find((c) => candCompact.includes(norm(c).replace(/\s+/g, "")));
+  if (codeHit) return { status: "match", reason: `Manufacturer part number ${codeHit} in listing title` };
+
   const refText = [ref.title, ref.model, ref.variant].filter(Boolean).join(" ");
   const a = variantSignature(refText);
   const b = variantSignature(candidate.title);
