@@ -418,3 +418,10 @@ a.store-badge:hover { text-decoration: underline; }
 .link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .reviews-toggle { justify-self: start; }
 .viz-feature .viz-bar-value { white-space: nowrap; }
+.detail-side { display: grid; gap: 1rem; align-content: start; }
+.product-verdict { padding: 1rem 1.1rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 12px; background: var(--surface); }
+.product-verdict h3 { margin: 0 0 0.45rem; font-size: 0.95rem; }
+.product-verdict p { margin: 0; line-height: 1.6; font-size: 0.9rem; }
+.detail-side { position: sticky; top: 1rem; }
+.detail-side .detail-gallery { position: static; }
+@media (max-width: 49rem) { .detail-side { position: static; } }

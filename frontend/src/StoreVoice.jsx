@@ -6,14 +6,26 @@ import { filterReviews, storeRows } from "./chart-data.js";
 const sentimentLabels = { positive: "Olumlu", neutral: "Nötr", mixed: "Karışık", negative: "Olumsuz" };
 
 /** The agent's reading of all stores together, plus how the stores differ. */
+/** The agent's overall verdict on the product, shown under the product image. */
+export function ProductVerdict({ synthesis, index }) {
+  const summary = synthesis?.overallSummary;
+  if (!summary?.text) return null;
+  return (
+    <section className="product-verdict" aria-label="Yapay zekâ genel değerlendirmesi">
+      <h3>Yapay zekâ değerlendirmesi</h3>
+      <p>{summary.text} {summary.evidence?.length > 0 && <EvidenceLinks references={summary.evidence} index={index} compact />}</p>
+    </section>
+  );
+}
+
 export function AgentReading({ synthesis, index }) {
   const [open, setOpen] = useState(false);
-  const summary = synthesis?.overallSummary;
+  const summary = null; // the overall verdict lives under the product image (ProductVerdict)
   const comparison = synthesis?.storeComparison ?? [];
-  if (!summary?.text && !comparison.length) return null;
+  if (!comparison.length) return null;
   return (
     <section className="agent-reading">
-      <h3>Yapay zekâ yorumu <span>tüm mağazaların yorumlarına göre</span></h3>
+      <h3>Mağaza karşılaştırması <span>yapay zekâ yorumu</span></h3>
       {summary?.text && (
         <p className={`agent-summary${open ? "" : " clamped"}`}>
           {summary.text} {summary?.evidence?.length > 0 && <EvidenceLinks references={summary.evidence} index={index} compact />}
@@ -24,7 +36,7 @@ export function AgentReading({ synthesis, index }) {
       )}
       {comparison.length > 0 && (
         <details className="agent-more">
-        <summary>Mağaza karşılaştırması ({comparison.length})</summary>
+        <summary>Mağazalar arasındaki farklar ({comparison.length})</summary>
         <ul className="agent-points">
           {comparison.map((c, i) => (
             <li key={i}>

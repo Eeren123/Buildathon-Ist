@@ -4,6 +4,7 @@ import { AnalysisPanel } from "./AnalysisPanel.jsx";
 import { MediaGallery } from "./MediaGallery.jsx";
 import { SalesKitPanel } from "./SalesKitPanel.jsx";
 import { Pipeline } from "./Overview.jsx";
+import { ProductVerdict } from "./StoreVoice.jsx";
 import { buildEvidenceIndex, publicUrl } from "./product-detail.js";
 import "./detail.css";
 
@@ -123,7 +124,10 @@ export function ProductDetail({ analysisId, productName }) {
         ))}
       </div>
       <div className="detail-layout">
-        <MediaGallery snapshot={snapshot} tab={tab} productName={title} finished={isFinished} />
+        <div className="detail-side">
+          <MediaGallery snapshot={snapshot} tab={tab} productName={title} finished={isFinished} />
+          <ProductVerdict synthesis={snapshot?.customerInsights?.synthesis} index={evidence} />
+        </div>
         <div className="detail-panels">
           <div className="detail-panel" id="detail-panel-analysis" role="tabpanel" aria-labelledby="detail-tab-analysis" hidden={tab !== "analysis"}>
             {tab === "analysis" && <AnalysisPanel snapshot={snapshot} index={evidence} finished={isFinished} />}
