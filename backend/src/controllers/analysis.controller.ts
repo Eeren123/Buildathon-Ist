@@ -55,7 +55,7 @@ export class AnalysisController {
       await assertWithinBudget(this.deps.db, user);
       let job;
       try {
-        job = await this.repo.create({ userId: user.id, role: body.role, productUrl: url.toString(), language: body.language, currency: body.currency ?? null, idempotencyKey: idemKey });
+        job = await this.repo.create({ userId: user.id, role: "seller", productUrl: url.toString(), language: body.language, currency: body.currency ?? null, idempotencyKey: idemKey });
       } catch (err) {
         // concurrent request with the same Idempotency-Key
         const prior = idemKey ? await this.repo.findByIdempotencyKey(user.id, idemKey) : null;
@@ -201,7 +201,7 @@ export class AnalysisController {
       const cost = (n: unknown, source: string) => ({ usd: n === null || n === undefined ? null : Number(n), source });
       res.json({
         analysisId: job.id,
-        role: job.role,
+        role: "seller",
         status: job.status,
         totalDurationMs: job.totalDurationMs,
         cost: m.cost,
@@ -236,7 +236,7 @@ export class AnalysisController {
           height: r.height,
           cost: cost(r.costUsd, r.costSource),
         })),
-        roleCostSummary: await roleCostSummary(this.deps.db, req.user!.id, job.role),
+        roleCostSummary: await roleCostSummary(this.deps.db, req.user!.id, "seller"),
       });
     } catch (err) {
       next(err);

@@ -5,7 +5,7 @@ import type { AnalysisView } from "./analysis-view.service";
 
 /**
  * HTML-based reports rendered to PDF with headless Chromium (playwright-core).
- * Buyer → "Purchase Decision Report"; Seller → "Sales Kit". Every section lists
+ * Seller "Sales Kit". Every section lists
  * its evidence ids, and the report ends with the full source list (URL + capture time).
  */
 
@@ -43,7 +43,7 @@ export function renderReportHtml(view: AnalysisView, opts: { coverDataUri?: stri
   const m = view.marketAnalysis;
   const c = view.customerInsights;
   const d = view.decision as Record<string, unknown> | null;
-  const title = view.role === "buyer" ? "Satın Alma Karar Raporu" : "Satış Kiti";
+  const title = "Satış Kiti";
   const stats = m?.priceStatistics;
 
   const listingRows = (view.listings ?? [])
@@ -54,18 +54,7 @@ export function renderReportHtml(view: AnalysisView, opts: { coverDataUri?: stri
     .join("");
 
   let decisionHtml = "";
-  if (view.role === "buyer" && d) {
-    const rec = d.recommendation as { verdict: string; rationale: string; evidence: string[] } | undefined;
-    decisionHtml = `
-      <h2>Değerlendirme</h2>
-      <div class="card"><b>Karar:</b> ${esc(rec?.verdict)}<br>${esc(rec?.rationale)} ${ev(rec?.evidence)}</div>
-      <h3>Öne çıkan avantajlar</h3>${list(d.topAdvantages as Item[])}
-      <h3>Dezavantajlar</h3>${list(d.topDisadvantages as Item[])}
-      <h3>Satın alma riskleri</h3>${list(d.purchaseRisks as Item[])}
-      <h3>Fiyat-performans</h3><p>${esc((d.pricePerformance as Item | undefined)?.text)} ${ev((d.pricePerformance as Item | undefined)?.evidence)}</p>
-      <h3>Sık sorulan sorular</h3>${list(d.frequentlyAskedQuestions as Item[])}
-      <h3>Doğrulanmış alternatifler</h3>${list((d.alternativeProducts as { listingRef: string; reason: string; evidence: string[] }[] | undefined)?.map((a) => ({ title: a.listingRef, detail: a.reason, evidence: a.evidence })), "Doğrulanmış alternatif ürün bulunamadı.")}`;
-  } else if (view.role === "seller" && d) {
+  if (d) {
     const t = d.recommendedTitle as Item | undefined;
     const desc = d.recommendedDescription as Item | undefined;
     decisionHtml = `
@@ -84,12 +73,9 @@ export function renderReportHtml(view: AnalysisView, opts: { coverDataUri?: stri
   const media = view.media ?? [];
   const image = media.find((x) => x.mediaType === "image" && x.status !== "failed");
   const video = media.find((x) => x.mediaType === "video" && x.status !== "failed");
-  const mediaHtml =
-    view.role === "seller"
-      ? `<h2>Medya</h2>
+  const mediaHtml = `<h2>Medya</h2>
         ${image?.mediaUrl ? `<p><b>Kullanım sahnesi:</b> <a href="${safeHref(absolute(image.mediaUrl))}">görseli aç</a>${image.fidelityFlag === "review_required" ? ' <span class="warn">(manuel kontrol önerilir)</span>' : ""}</p>${opts.coverDataUri && /^data:image\/(png|jpeg|webp);base64,/.test(opts.coverDataUri) ? `<img class="cover" src="${opts.coverDataUri}">` : ""}` : '<p class="muted">Görsel üretilemedi.</p>'}
-        ${video?.mediaUrl ? `<p><b>Tanıtım videosu (${esc(video.durationSeconds)} sn):</b> <a href="${safeHref(absolute(video.mediaUrl))}">${esc(absolute(video.mediaUrl))}</a><br><b>Video kapak görseli:</b> yukarıdaki kullanım sahnesi.</p>` : '<p class="muted">Video üretilemedi.</p>'}`
-      : "";
+        ${video?.mediaUrl ? `<p><b>Tanıtım videosu (${esc(video.durationSeconds)} sn):</b> <a href="${safeHref(absolute(video.mediaUrl))}">${esc(absolute(video.mediaUrl))}</a><br><b>Video kapak görseli:</b> yukarıdaki kullanım sahnesi.</p>` : '<p class="muted">Video üretilemedi.</p>'}`;
 
   const sources = (view.sources ?? [])
     .map((s) => `<li>${esc(s.ref)} — ${esc(s.name)} (${esc(s.type)}, ${esc(s.status)}${s.capturedAt ? `, ${esc(s.capturedAt)}` : ""}): <a href="${safeHref(s.url)}">${esc(s.url)}</a></li>`)

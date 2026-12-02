@@ -11,9 +11,9 @@ import { buildHarness } from "../helpers/harness";
  * End-to-end pipeline tests with MOCK provider adapters (no API keys needed).
  * Real-provider runs live in tests/live and require LIVE_TESTS=1 plus keys.
  */
-async function newAnalysis(h: ReturnType<typeof buildHarness>, role: "buyer" | "seller", url = ORIGIN_URL) {
+async function newAnalysis(h: ReturnType<typeof buildHarness>, url = ORIGIN_URL) {
   const { user } = await createUser();
-  const job = await h.repo.create({ userId: user.id, role, productUrl: url, language: "tr", currency: null, idempotencyKey: null });
+  const job = await h.repo.create({ userId: user.id, role: "seller", productUrl: url, language: "tr", currency: null, idempotencyKey: null });
   return job.id;
 }
 
@@ -26,7 +26,7 @@ afterAll(async () => {
 describe("Seller flow", () => {
   it("collects ≥2 live sources, analyzes, generates media + PDF and completes", async () => {
     const h = buildHarness();
-    const id = await newAnalysis(h, "seller");
+    const id = await newAnalysis(h);
     await h.runToEnd(id);
     const v = (await buildAnalysisView(h.db, id))!;
 
@@ -103,9 +103,9 @@ describe("Seller flow", () => {
 
   it("reuses successful media for an identical request instead of paying again", async () => {
     const h = buildHarness();
-    const first = await newAnalysis(h, "seller");
+    const first = await newAnalysis(h);
     await h.runToEnd(first);
-    const second = await newAnalysis(h, "seller");
+    const second = await newAnalysis(h);
     await h.runToEnd(second);
     expect(h.fal.submits).toHaveLength(2); // only the first analysis submitted image + video
     const reused = await h.db.mediaAsset.findMany({ where: { analysisId: second } });
@@ -114,7 +114,7 @@ describe("Seller flow", () => {
 
   it("keeps analysis results when media generation fails (partial)", async () => {
     const h = buildHarness({ media: { failImage: true, failVideo: true } });
-    const id = await newAnalysis(h, "seller");
+    const id = await newAnalysis(h);
     await h.runToEnd(id);
     const v = (await buildAnalysisView(h.db, id))!;
     expect(v.status).toBe("partial");
@@ -128,30 +128,10 @@ describe("Seller flow", () => {
   });
 });
 
-describe("Buyer flow", () => {
-  it("never calls fal and produces a neutral purchase report", async () => {
-    const h = buildHarness();
-    const id = await newAnalysis(h, "buyer");
-    await h.runToEnd(id);
-    const v = (await buildAnalysisView(h.db, id))!;
-    expect(v.status).toBe("completed");
-    expect(v.stages.generating_media).toBe("skipped");
-    expect(h.fal.submits).toHaveLength(0);
-    expect(v.media).toHaveLength(0);
-    const d = v.decision as Record<string, unknown>;
-    expect(d.role).toBe("buyer");
-    expect(d.recommendation).toMatchObject({ verdict: "good_buy" });
-    expect(d).not.toHaveProperty("recommendedTitle");
-    expect(h.llm.calls.some((c) => c.schema === "seller_decision")).toBe(false);
-    const html = (await getStorage().get(`reports/${id}/report.html`)).toString();
-    expect(html).toContain("Satın Alma Karar Raporu");
-  });
-});
-
 describe("Data integrity", () => {
   it("does not fabricate sources when discovery finds nothing", async () => {
     const h = buildHarness({ search: [] });
-    const id = await newAnalysis(h, "buyer");
+    const id = await newAnalysis(h);
     await h.runToEnd(id);
     const v = (await buildAnalysisView(h.db, id))!;
     expect(v.status).toBe("partial");
@@ -163,7 +143,7 @@ describe("Data integrity", () => {
 
   it("keeps completed modules when one agent fails", async () => {
     const h = buildHarness({ llmFail: ["customer_synthesis", "review_batch"] });
-    const id = await newAnalysis(h, "buyer");
+    const id = await newAnalysis(h);
     await h.runToEnd(id);
     const v = (await buildAnalysisView(h.db, id))!;
     expect(v.status).toBe("partial");
@@ -176,7 +156,7 @@ describe("Data integrity", () => {
 
   it("fails cleanly when the URL is not a product page", async () => {
     const h = buildHarness({ pages: { ...PAGES, "https://shop-a.example.com/login": "<html><body>Giriş yap</body></html>" } });
-    const id = await newAnalysis(h, "buyer", "https://shop-a.example.com/login");
+    const id = await newAnalysis(h, "https://shop-a.example.com/login");
     await h.runToEnd(id);
     const job = await h.db.analysisJob.findUniqueOrThrow({ where: { id } });
     expect(job.status).toBe("failed");
@@ -185,7 +165,7 @@ describe("Data integrity", () => {
 
   it("resumes from checkpoints without repeating paid calls", async () => {
     const h = buildHarness();
-    const id = await newAnalysis(h, "buyer");
+    const id = await newAnalysis(h);
     await h.orchestrator.run(id);
     const scrapesAfterFirst = h.scraper.calls.length;
     const llmAfterFirst = h.llm.calls.length;

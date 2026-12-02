@@ -117,7 +117,7 @@ export function buildOpenApiDocument() {
       title: "AI Commerce Intelligence API",
       version: "0.1.0",
       description:
-        "Buyer purchase-decision reports and Seller sales kits built from live e-commerce data (Scrape.do), Wiro LLM analysis and fal.ai media generation. All evidence-bearing claims reference ids (S/L/R/Q/STAT) that resolve to sources, listings, reviews, questions or backend statistics in the same response.",
+        "Seller sales kits built from live e-commerce data (Scrape.do), Wiro LLM analysis and fal.ai media generation. All evidence-bearing claims reference ids (S/L/R/Q/STAT) that resolve to sources, listings, reviews, questions or backend statistics in the same response.",
     },
     servers: [{ url: "/" }],
   });

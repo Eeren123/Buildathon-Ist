@@ -1,7 +1,6 @@
 import { env } from "../config/env";
-import { buyerPrompt, sellerPrompt } from "../prompts/decision.prompt";
+import { sellerPrompt } from "../prompts/decision.prompt";
 import { fence } from "../prompts/shared.prompt";
-import { buyerDecision, type BuyerDecision } from "../schemas/buyer.schema";
 import { sellerDecision, type SellerDecision } from "../schemas/seller.schema";
 import type { AgentContext, CollectedData } from "../orchestrator/types";
 import type { CustomerAnalysis } from "./customer.agent";
@@ -9,10 +8,9 @@ import type { MarketAnalysis } from "./market.agent";
 import type { ProductAnalysis } from "./product.agent";
 
 /**
- * Decision Agent. Runs only after product/customer/market analyses finished.
- * Buyer and Seller use different schemas and prompts and never share outputs.
+ * Decision Agent (Sales Strategist). Runs only after product/customer/market analyses finished.
  */
-export type Decision = { role: "buyer"; buyer: BuyerDecision } | { role: "seller"; seller: SellerDecision };
+export type Decision = { role: "seller"; seller: SellerDecision };
 
 export function decisionInput(data: CollectedData, product: ProductAnalysis | null, customer: CustomerAnalysis | null, market: MarketAnalysis | null): string {
   const payload = {
@@ -57,19 +55,6 @@ export function decisionInput(data: CollectedData, product: ProductAnalysis | nu
 }
 
 export async function runDecisionAgent(ctx: AgentContext, input: string): Promise<Decision> {
-  if (ctx.role === "buyer") {
-    const prompt = buyerPrompt(input, ctx.language);
-    const { data } = await ctx.llm.generateJson({
-      agentName: "decision_buyer",
-      model: env.WIRO_MODEL_DECISION,
-      system: prompt.system,
-      user: prompt.user,
-      schema: buyerDecision,
-      schemaName: "buyer_decision",
-      onUsage: (u) => ctx.usage.llm(u),
-    });
-    return { role: "buyer", buyer: data };
-  }
   const prompt = sellerPrompt(input, ctx.language);
   const { data } = await ctx.llm.generateJson({
     agentName: "decision_seller",

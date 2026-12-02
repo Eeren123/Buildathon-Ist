@@ -2,7 +2,7 @@ import type { LlmClient, LlmUsageRecord } from "../services/wiro.service";
 import type { ScrapeAttempt, ScrapeClient } from "../services/scrape.service";
 import type { NormalizedListing, ProductIdentity } from "../services/normalizer.service";
 
-export type Role = "buyer" | "seller";
+export type Role = "seller";
 
 export const STAGES = [
   "validating",

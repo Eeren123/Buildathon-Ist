@@ -8,7 +8,10 @@ extendZodWithOpenApi(z);
 
 export const createAnalysisRequest = z
   .object({
-    role: z.enum(["buyer", "seller"]).openapi({ description: "buyer = purchase decision report; seller = sales kit with media" }),
+    role: z
+      .literal("seller")
+      .default("seller")
+      .openapi({ description: "Optional. Only seller analyses are supported (sales kit + media); defaults to seller." }),
     productUrl: z.string().url().max(2048).openapi({ example: "https://www.example-store.com/product/acme-phone-x12-128gb" }),
     language: z.enum(["tr", "en"]).default("tr").openapi({ description: "Language of generated text (default tr)" }),
     currency: z
@@ -86,7 +89,7 @@ const priceStats = z
 export const analysisResult = z
   .object({
     analysisId: z.string().uuid(),
-    role: z.enum(["buyer", "seller"]),
+    role: z.literal("seller"),
     status: analysisStatus,
     progress: z.number().int().min(0).max(100),
     stages: z.record(z.string(), z.enum(["pending", "running", "done", "failed", "skipped"])),
@@ -199,7 +202,7 @@ export const analysisResult = z
       .nullable()
       .openapi({
         description:
-          "role=buyer → BuyerDecision (productSummary, bestAvailablePrice, priceComparisonComment, customerSentiment, topAdvantages, topDisadvantages, purchaseRisks, frequentlyAskedQuestions, alternativeProducts, pricePerformance, recommendation). role=seller → SellerDecision (marketPosition, competitorAnalysis, customerInsights, purchaseBarriers, salesOpportunities, recommendedTitle, recommendedDescription, faqAnswers, imagePrompt, videoPrompt, commercialRecommendations, contentStrategy, copyValidation). Every claim has evidence[] and validationStatus.",
+          "SellerDecision (marketPosition, competitorAnalysis, customerInsights, purchaseBarriers, salesOpportunities, recommendedTitle, recommendedDescription, faqAnswers, imagePrompt, videoPrompt, commercialRecommendations, contentStrategy, copyValidation). Every claim has evidence[] and validationStatus.",
       }),
     media: z.array(
       z.object({
@@ -245,7 +248,7 @@ const usageCost = z.object({ usd: z.number().nullable(), source: z.enum(["report
 export const metricsResponse = z
   .object({
     analysisId: z.string(),
-    role: z.enum(["buyer", "seller"]),
+    role: z.literal("seller"),
     status: analysisStatus,
     totalDurationMs: z.number().nullable(),
     cost: z.object({

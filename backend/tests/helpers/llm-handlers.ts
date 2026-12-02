@@ -73,18 +73,5 @@ export const defaultHandlers: Record<string, (req: JsonCallRequest<unknown>) => 
     commercialRecommendations: [{ title: "Fiyat", detail: "Rakibe yaklaş", evidence: ["L99"] }],
     contentStrategy: [{ text: "Batarya testini göster", evidence: ["R1"] }],
   }),
-  buyer_decision: () => ({
-    productSummary: { text: "Acme Phone X12 128GB.", evidence: ["S1"] },
-    bestAvailablePrice: { listingRef: "L2", comment: "Store B en ucuz.", evidence: ["L2", "STAT:min_price"] },
-    priceComparisonComment: { text: "Fiyat farkı mevcut.", evidence: ["STAT:price_spread_percent"] },
-    customerSentiment: { text: "Genel olarak olumlu.", evidence: ["R1"] },
-    topAdvantages: [{ title: "Batarya", detail: "Uzun ömür", evidence: ["R1"] }],
-    topDisadvantages: [{ title: "Gece kamerası", detail: "Zayıf", evidence: ["R2"] }],
-    purchaseRisks: [{ title: "Şarj aleti yok", detail: "Ek maliyet", evidence: ["Q1"] }],
-    frequentlyAskedQuestions: [{ question: "Şarj aleti var mı?", answer: "Hayır.", evidence: ["Q1"] }],
-    alternativeProducts: [{ listingRef: "L4", reason: "Daha ucuz rakip", evidence: ["L4"] }],
-    pricePerformance: { text: "Makul.", evidence: ["STAT:average_price"] },
-    recommendation: { verdict: "good_buy", rationale: "Kanıtlar olumlu.", evidence: ["R1", "L2"] },
-  }),
   media_fidelity: () => ({ sameProduct: true, differences: [], addedElements: [] }),
 };

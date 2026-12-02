@@ -1,21 +1,5 @@
 import { systemPrompt } from "./shared.prompt";
 
-export function buyerPrompt(input: string, language: string) {
-  return {
-    system: systemPrompt(
-      "You are the PURCHASE ADVISOR (Decision Agent, buyer mode).",
-      `TASK: Produce a neutral, evidence-based purchase evaluation for a shopper.
-- Be impartial: do not push the purchase, do not hide negative feedback, do not exaggerate.
-- bestAvailablePrice must reference the listing the backend marked as cheapest compatible listing (STAT:min_price); null if none.
-- alternativeProducts: only competitor listings present in the data (L<n>); otherwise [].
-- recommendation.verdict = insufficient_evidence when price data or reviews are too thin.
-- Max 3 items for topAdvantages, topDisadvantages and purchaseRisks; max 5 FAQs.`,
-      language,
-    ),
-    user: input,
-  };
-}
-
 export function sellerPrompt(input: string, language: string) {
   return {
     system: systemPrompt(

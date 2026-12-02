@@ -13,7 +13,7 @@ import type { GroundingReport } from "./validation.service";
 
 export interface AnalysisView {
   analysisId: string;
-  role: "buyer" | "seller";
+  role: "seller";
   status: string;
   progress: number;
   stages: Record<string, string>;
@@ -115,7 +115,7 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
 
   return {
     analysisId: job.id,
-    role: job.role,
+    role: "seller",
     status: job.status,
     progress: job.progress,
     stages: job.stages as Record<string, string>,

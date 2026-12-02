@@ -34,7 +34,7 @@ describe("metric primitives", () => {
 describe("evaluateProduct + aggregate", () => {
   const gold: GroundTruthProduct = {
     id: "p1",
-    role: "buyer",
+    role: "seller",
     productUrl: "https://a.example.com/x",
     product: { brand: "Acme", model: "X12", variant: "128 GB Siyah" },
     listings: [

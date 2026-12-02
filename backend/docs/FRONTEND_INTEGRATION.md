@@ -24,9 +24,9 @@ Authorization: Bearer aci_...
 Idempotency-Key: 6c0e...          (opsiyonel; çift tıklamada aynı analizi döndürür)
 Content-Type: application/json
 
-{ "role": "seller", "productUrl": "https://...", "language": "tr", "currency": "TRY" }
+{ "productUrl": "https://...", "language": "tr", "currency": "TRY" }
 ```
-- `role`: `buyer` (satın alma raporu, medya yok) | `seller` (satış kiti + görsel + 5 sn video)
+- Tüm analizler **satıcı** analizidir (satış kiti + kullanım sahnesi görseli + 5 sn video). `role` alanı gönderilmesine gerek yoktur; gönderilirse yalnızca `"seller"` kabul edilir, `"buyer"` 400 döner.
 - Hatalar: `400 VALIDATION_ERROR | INVALID_URL | URL_NOT_ALLOWED`, `401`, `402 BUDGET_EXCEEDED`, `429 RATE_LIMITED`, `503`.
   Gövde her zaman `{ "error": { "code", "message", "requestId" } }`.
 
@@ -57,7 +57,7 @@ validating_results → generating_media (yalnızca seller) → generating_report
 | `listings[]` | `ref` (L1…), mağaza, fiyat, para birimi, stok, `variantMatchStatus` |
 | `marketAnalysis` | `priceStatistics` (min/max/ortalama/medyan — backend hesaplar), `referencePosition`, `excludedListings`, `commentary` |
 | `customerInsights` | `topLiked`, `topComplaints` (yorum sayılarıyla), `sentimentDistribution`, `synthesis` (soru/engeller) |
-| `decision` | buyer → `recommendation.verdict`, `topAdvantages`… ; seller → `recommendedTitle`, `recommendedDescription`, `faqAnswers`… |
+| `decision` | `marketPosition`, `competitorAnalysis`, `purchaseBarriers`, `salesOpportunities`, `recommendedTitle`, `recommendedDescription`, `faqAnswers`, `commercialRecommendations`, `contentStrategy`, `copyValidation` |
 | `media[]` | seller: `image` + `video` (`mediaUrl`, `thumbnailUrl`, `durationSeconds`, `fidelityFlag`) |
 | `report` | `pdfUrl`, `htmlUrl` (hazır değilse `null`) |
 | `validation`, `confidence` | kanıta dayalı iddia oranı; sezgisel güven skoru (kalibre olasılık **değildir**) |

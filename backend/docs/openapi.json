@@ -3,7 +3,7 @@
   "info": {
     "title": "AI Commerce Intelligence API",
     "version": "0.1.0",
-    "description": "Buyer purchase-decision reports and Seller sales kits built from live e-commerce data (Scrape.do), Wiro LLM analysis and fal.ai media generation. All evidence-bearing claims reference ids (S/L/R/Q/STAT) that resolve to sources, listings, reviews, questions or backend statistics in the same response."
+    "description": "Seller sales kits built from live e-commerce data (Scrape.do), Wiro LLM analysis and fal.ai media generation. All evidence-bearing claims reference ids (S/L/R/Q/STAT) that resolve to sources, listings, reviews, questions or backend statistics in the same response."
   },
   "servers": [
     {
@@ -98,10 +98,10 @@
           "role": {
             "type": "string",
             "enum": [
-              "buyer",
               "seller"
             ],
-            "description": "buyer = purchase decision report; seller = sales kit with media"
+            "default": "seller",
+            "description": "Optional. Only seller analyses are supported (sales kit + media); defaults to seller."
           },
           "productUrl": {
             "type": "string",
@@ -126,7 +126,6 @@
           }
         },
         "required": [
-          "role",
           "productUrl"
         ],
         "additionalProperties": false
@@ -141,7 +140,6 @@
           "role": {
             "type": "string",
             "enum": [
-              "buyer",
               "seller"
             ]
           },
@@ -848,7 +846,7 @@
               "null"
             ],
             "additionalProperties": {},
-            "description": "role=buyer → BuyerDecision (productSummary, bestAvailablePrice, priceComparisonComment, customerSentiment, topAdvantages, topDisadvantages, purchaseRisks, frequentlyAskedQuestions, alternativeProducts, pricePerformance, recommendation). role=seller → SellerDecision (marketPosition, competitorAnalysis, customerInsights, purchaseBarriers, salesOpportunities, recommendedTitle, recommendedDescription, faqAnswers, imagePrompt, videoPrompt, commercialRecommendations, contentStrategy, copyValidation). Every claim has evidence[] and validationStatus."
+            "description": "SellerDecision (marketPosition, competitorAnalysis, customerInsights, purchaseBarriers, salesOpportunities, recommendedTitle, recommendedDescription, faqAnswers, imagePrompt, videoPrompt, commercialRecommendations, contentStrategy, copyValidation). Every claim has evidence[] and validationStatus."
           },
           "media": {
             "type": "array",
@@ -1345,7 +1343,6 @@
           "role": {
             "type": "string",
             "enum": [
-              "buyer",
               "seller"
             ]
           },

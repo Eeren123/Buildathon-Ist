@@ -21,7 +21,7 @@ export async function assertWithinBudget(db: PrismaClient, user: { id: string; m
   }
 }
 
-export async function roleCostSummary(db: PrismaClient, userId: string, role: "buyer" | "seller") {
+export async function roleCostSummary(db: PrismaClient, userId: string, role: "seller") {
   const agg = await db.analysisJob.aggregate({
     where: { userId, role, status: { in: ["completed", "partial", "failed"] }, totalCostUsd: { not: null } },
     _sum: { totalCostUsd: true },

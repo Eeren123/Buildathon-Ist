@@ -3,7 +3,7 @@
   "products": [
     {
       "id": "P01",
-      "role": "buyer",
+      "role": "seller",
       "productUrl": "https://www.store-a.example/urun/marka-model-128gb-siyah",
       "product": { "brand": "Marka", "model": "Model", "variant": "128 GB Siyah" },
       "listings": [

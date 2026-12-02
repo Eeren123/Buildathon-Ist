@@ -22,13 +22,13 @@ export class AnalysisRepository {
 
   async create(input: {
     userId: string;
-    role: "buyer" | "seller";
+    role: "seller";
     productUrl: string;
     language: string;
     currency: string | null;
     idempotencyKey: string | null;
   }) {
-    const stages = Object.fromEntries(STAGES.map((s) => [s, s === "generating_media" && input.role === "buyer" ? "skipped" : "pending"]));
+    const stages = Object.fromEntries(STAGES.map((s) => [s, "pending"]));
     return this.db.analysisJob.create({
       data: { ...input, status: "queued", progress: 0, stages },
     });

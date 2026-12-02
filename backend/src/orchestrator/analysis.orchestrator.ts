@@ -58,7 +58,7 @@ export class AnalysisOrchestrator {
     this.usage = new UsageRepository(deps.db);
   }
 
-  private context(analysisId: string, role: "buyer" | "seller", language: string, sourceIds: Map<string, string>): AgentContext {
+  private context(analysisId: string, role: "seller", language: string, sourceIds: Map<string, string>): AgentContext {
     return {
       analysisId,
       role,
@@ -73,13 +73,13 @@ export class AnalysisOrchestrator {
   }
 
   /** Run (or resume) the main pipeline up to media/report hand-off. */
-  async run(analysisId: string, opts: { finalAttempt: boolean } = { finalAttempt: true }): Promise<void> {
+  async run(analysisId: string, opts: { finalAttempt: boolean; skipMedia?: boolean } = { finalAttempt: true }): Promise<void> {
     const job = await this.analyses.get(analysisId);
     if (!job) throw new AppError("NOT_FOUND", `Analysis ${analysisId} not found`, 404);
     if (["completed", "partial", "failed"].includes(job.status)) return; // idempotent re-delivery
     await this.analyses.markStarted(analysisId);
     const sourceIds = new Map<string, string>();
-    const ctx = this.context(analysisId, job.role, job.language, sourceIds);
+    const ctx = this.context(analysisId, "seller", job.language, sourceIds);
     const stages = job.stages as Record<string, string>;
     const done = (s: Stage) => stages[s] === "done" || stages[s] === "skipped" || stages[s] === "failed";
 
@@ -204,9 +204,12 @@ export class AnalysisOrchestrator {
       // 8. validating_results -------------------------------------------------
       await this.validateAndStore(analysisId, data, productA, marketA, customerA, decision);
 
-      // 9. media hand-off (seller) or straight to report ----------------------
-      if (job.role === "seller") {
-        const seller = decision && decision.role === "seller" ? decision.seller : null;
+      // 9. media hand-off --------------------------------------------------
+      if (opts.skipMedia) {
+        await this.analyses.setStage(analysisId, "generating_media", "skipped", "Media skipped for this run (evaluation).");
+        await this.deps.enqueueReport(analysisId);
+      } else {
+        const seller = decision?.seller ?? null;
         const cost = await this.usage.costBreakdown(analysisId);
         const reason = !seller
           ? "Decision output unavailable, media prompts missing."
@@ -223,8 +226,6 @@ export class AnalysisOrchestrator {
           await this.analyses.setStage(analysisId, "generating_media", "running");
           await this.deps.enqueueMedia({ analysisId, productImageUrl: product.imageUrl!, productName, imagePrompt: seller.imagePrompt, videoPrompt: seller.videoPrompt });
         }
-      } else {
-        await this.deps.enqueueReport(analysisId);
       }
     } catch (err) {
       if (isRetryable(err) && !opts.finalAttempt) throw err; // BullMQ retries with backoff; checkpoints prevent re-billing
@@ -287,7 +288,7 @@ export class AnalysisOrchestrator {
     const prod = g(productA?.profile);
     const mkt = g(marketA?.commentary);
     const cust = g(customerA?.synthesis);
-    const dec = g(decision ? (decision.role === "buyer" ? decision.buyer : decision.seller) : null);
+    const dec = g(decision?.seller ?? null);
     const reports = [prod.report, mkt.report, cust.report, dec.report].filter((r): r is GroundingReport => r !== null);
     const total = reports.reduce((a, r) => a + r.totalClaims, 0);
     const grounded = reports.reduce((a, r) => a + r.groundedClaims, 0);
@@ -351,7 +352,7 @@ export class AnalysisOrchestrator {
     await this.products.replaceInsights(analysisId, "product_intelligence", insightRows("product", prod.value));
     await this.products.replaceInsights(analysisId, "market_intelligence", insightRows("market", mkt.value));
     await this.products.replaceInsights(analysisId, "customer_voice", insightRows("customer", cust.value));
-    await this.products.replaceInsights(analysisId, decision?.role === "seller" ? "decision_seller" : "decision_buyer", insightRows("decision", dec.value));
+    await this.products.replaceInsights(analysisId, "decision_seller", insightRows("decision", dec.value));
     await this.analyses.setStage(analysisId, "validating_results", "done");
   }
 
@@ -367,7 +368,7 @@ export class AnalysisOrchestrator {
       if (!view) throw new AppError("NOT_FOUND", "analysis missing", 404);
       const cover = await this.coverImage(analysisId);
       const html = renderReportHtml(view, { coverDataUri: cover });
-      const reportType = job.role === "buyer" ? "buyer_report" : "seller_sales_kit";
+      const reportType = "seller_sales_kit";
       const htmlKey = `reports/${analysisId}/report.html`;
       await storage.put(htmlKey, Buffer.from(html, "utf8"), "text/html; charset=utf-8");
       await this.deps.db.report.upsert({

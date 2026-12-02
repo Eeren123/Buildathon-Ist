@@ -1,8 +1,9 @@
 # AI Commerce Intelligence — Backend
 
 Collects **live** e-commerce data for a product URL (Scrape.do), analyses it with expert modules on
-**Wiro**, and returns either a neutral **Buyer** purchase-decision report or a **Seller** Sales Kit with a
-usage-scene image and a 5–8 s product video (**fal.ai**). Every claim is linked to evidence; prices,
+**Wiro**, and returns a **Seller** Sales Kit (market position, competitor analysis, purchase barriers, sales
+opportunities, recommended title/description/FAQ answers, commercial advice) with a usage-scene image and a
+5–8 s product video (**fal.ai**). The earlier buyer report mode was removed; all analyses are seller analyses. Every claim is linked to evidence; prices,
 statistics and counts are computed by the backend, never by the LLM.
 
 Frontend developer? Read **[docs/FRONTEND_INTEGRATION.md](docs/FRONTEND_INTEGRATION.md)**.
@@ -17,7 +18,7 @@ Client ──REST/SSE──▶ API (Express)            Worker (BullMQ)
                                                │   4 Scrape Service     (Scrape.do: normal → render → super, credits recorded)
    SSE ◀─ Redis pub/sub + analysis_events ◀────│   5 Data Normalizer    (price/currency/stock, variant matching, de-dup, anonymize)
                                                │   6 Product ▸ Market  ∥  Customer Voice   (Wiro, JSON-schema outputs)
-                                               │   7 Decision Agent     (buyer | seller schema)
+                                               │   7 Decision Agent     (Sales Strategist, seller schema)
                                                │   8 Validation Engine  (evidence grounding, copy check, confidence)
                                                ├ Media Pipeline (seller): fal image-edit → Wiro fidelity check → fal image-to-video
                                                │   (queue API + signed webhook / polling, reuse cache, copy to object storage)
@@ -118,7 +119,7 @@ Missing keys never cause fake data: the affected stage fails with `SERVICE_NOT_C
 ```bash
 npm test                 # unit + integration + e2e + evaluation (needs Postgres + Redis; uses DB aci_test, Redis db 15)
 npm run test:unit
-npm run test:e2e         # full Buyer/Seller pipeline on MOCK adapters (tests/helpers/mocks.ts)
+npm run test:e2e         # full seller pipeline on MOCK adapters (tests/helpers/mocks.ts)
 LIVE_TESTS=1 NODE_USE_ENV_PROXY=1 npm run test:live   # real provider checks (catalog checks need no keys)
 npm run typecheck
 ```
@@ -144,7 +145,7 @@ Mock adapters exist only under `tests/` and are never used at runtime.
   USD is only computed when `SCRAPEDO_USD_PER_CREDIT` is set (plan-dependent) and is tagged `estimated`.
 - **fal**: per media asset, model unit price from the pricing API × units (`estimated`); reused media costs 0.
 - **Total** = Wiro + Scrape.do + fal + `INFRA_COST_PER_ANALYSIS_USD`, stored on the analysis; per-agent and
-  per-role (buyer/seller) summaries in `/metrics`. Costs are never mixed: each value carries
+  a per-user seller cost summary in `/metrics`. Costs are never mixed: each value carries
   `reported | estimated | unknown`.
 - **Limits**: monthly per-user budget (402 before start), per-analysis cap (`MAX_ANALYSIS_COST_USD`, media is
   skipped once reached), per-user hourly creation limit.

@@ -12,7 +12,7 @@ import { hashText } from "./extraction.service";
 
 export const groundTruthProduct = z.object({
   id: z.string(),
-  role: z.enum(["buyer", "seller"]).default("buyer"),
+  role: z.literal("seller").default("seller"),
   productUrl: z.string().url(),
   product: z.object({ brand: z.string(), model: z.string(), variant: z.string().nullable() }),
   listings: z

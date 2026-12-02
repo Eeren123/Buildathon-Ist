@@ -4,7 +4,8 @@
  *   npm run eval -- --truth benchmark/ground-truth.json [--run] [--user-email eval@local] [--analysis id1,id2]
  *
  *  --run        start a fresh LIVE analysis for every ground-truth product (needs real API keys;
- *               costs money) and wait for completion in this process.
+ *               costs money) and wait for completion in this process. fal media generation is
+ *               skipped for these runs: the metrics do not depend on it.
  *  --analysis   evaluate already-finished analyses (ids in the same order as the ground-truth file).
  *
  * Writes benchmark/results/<timestamp>.json and a per-agent Markdown report.
@@ -63,11 +64,11 @@ async function main() {
     const repo = new AnalysisRepository(db);
     ids = [];
     for (const p of truth.products) {
-      const job = await repo.create({ userId: user.id, role: p.role, productUrl: p.productUrl, language: "tr", currency: null, idempotencyKey: `eval-${p.id}-${Date.now()}` });
+      const job = await repo.create({ userId: user.id, role: "seller", productUrl: p.productUrl, language: "tr", currency: null, idempotencyKey: `eval-${p.id}-${Date.now()}` });
       console.log(`▶ ${p.id}: analysis ${job.id}`);
-      // In-process run; media/report hand-offs go through the normal queues (start a worker to finish seller media).
-      await c.orchestrator.run(job.id);
-      if (p.role === "buyer") await c.orchestrator.reportAndFinalize(job.id);
+      // In-process run without media (no fal cost); the report is generated directly.
+      await c.orchestrator.run(job.id, { finalAttempt: true, skipMedia: true });
+      await c.orchestrator.reportAndFinalize(job.id);
       ids.push(job.id);
     }
   }
