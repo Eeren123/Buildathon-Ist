@@ -87,20 +87,19 @@ function CustomerVoice({ insights, index, finished }) {
             : <RatingChart distribution={insights?.ratingDistribution} average={insights?.averageRating} />}
           <AspectChart breakdown={insights?.aspectBreakdown} />
           <FeatureCharts liked={liked} complaints={complaints} index={index} />
+          {questions.length > 0 && (
           <section className="voice-group">
             <h3>Satın alma öncesi sorular</h3>
-            {questions.length ? <ul>{questions.slice(0, 3).map((item, i) => (
+            <ul>{questions.slice(0, 3).map((item, i) => (
               <li key={i}>
                 <strong>{item.title}</strong>
                 {item.detail && <p>{item.detail}</p>}
                 <EvidenceLinks references={item.evidence} index={index} />
               </li>
-            ))}</ul> : <p className="detail-muted">Kaynaklarda müşteri sorusu bulunamadı.</p>}
+            ))}</ul>
           </section>
-          <ReviewList reviews={insights?.reviews} bySource={insights?.bySource} />
-          {Number.isFinite(insights?.reviewCount) && (
-            <p className="viz-note">{insights.reviewCount} müşteri yorumu analiz edildi ({insights?.bySource?.length || 1} mağaza). Sayılar, aynı konudan bahseden farklı yorumların sayısıdır.</p>
           )}
+          <ReviewList reviews={insights?.reviews} bySource={insights?.bySource} />
         </div>
       ) : <p className="detail-muted">{finished ? "Bu analizde müşteri yorumu toplanamadı." : "Yorumlar ve sorular bekleniyor."}</p>}
     </section>

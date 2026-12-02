@@ -7,22 +7,28 @@ const sentimentLabels = { positive: "Olumlu", neutral: "Nötr", mixed: "Karış�
 
 /** The agent's reading of all stores together, plus how the stores differ. */
 export function AgentReading({ synthesis, index }) {
+  const [open, setOpen] = useState(false);
   const summary = synthesis?.overallSummary;
   const comparison = synthesis?.storeComparison ?? [];
   if (!summary?.text && !comparison.length) return null;
   return (
     <section className="agent-reading">
       <h3>Yapay zekâ yorumu <span>tüm mağazaların yorumlarına göre</span></h3>
-      {summary?.text && <p className="agent-summary">{summary.text}</p>}
-      {summary?.evidence?.length > 0 && <EvidenceLinks references={summary.evidence} index={index} />}
+      {summary?.text && (
+        <p className={`agent-summary${open ? "" : " clamped"}`}>
+          {summary.text} {summary?.evidence?.length > 0 && <EvidenceLinks references={summary.evidence} index={index} compact />}
+        </p>
+      )}
+      {summary?.text?.length > 180 && (
+        <button type="button" className="link-button" onClick={() => setOpen(!open)}>{open ? "Daha az" : "Devamını oku"}</button>
+      )}
       {comparison.length > 0 && (
         <details className="agent-more">
         <summary>Mağaza karşılaştırması ({comparison.length})</summary>
         <ul className="agent-points">
           {comparison.map((c, i) => (
             <li key={i}>
-              <p>{c.text}</p>
-              <EvidenceLinks references={c.evidence} index={index} />
+              <p>{c.text} <EvidenceLinks references={c.evidence} index={index} compact /></p>
             </li>
           ))}
         </ul>
@@ -83,12 +89,20 @@ function Stars({ rating }) {
 
 /** Every collected review, tagged with the store it came from. Filterable by store and sentiment. */
 export function ReviewList({ reviews, bySource }) {
+  const [visible, setVisible] = useState(false);
   const [store, setStore] = useState("all");
   const [sentiment, setSentiment] = useState("all");
   const [limit, setLimit] = useState(3);
   if (!reviews?.length) return null;
   const stores = (bySource ?? []).filter((s) => s.reviewCount > 0);
   const shown = filterReviews(reviews, { store, sentiment });
+  if (!visible) {
+    return (
+      <button type="button" className="review-more reviews-toggle" onClick={() => setVisible(true)}>
+        Yorumları kaynaklarıyla gör ({reviews.length})
+      </button>
+    );
+  }
   return (
     <section className="review-list">
       <h3>Yorumlar ve kaynakları <span>{reviews.length} yorum</span></h3>

@@ -125,9 +125,8 @@ function FeatureList({ title, items, tone, index, emptyText }) {
                 <span className="viz-bar-track">
                   <span className={`viz-bar sentiment-${tone}`} style={{ width: `${(f.mentions / max) * 100}%` }} {...bind(`${f.feature}: ${f.mentions} yorumda`)} />
                 </span>
-                <span className="viz-bar-value">{f.mentions}</span>
+                <span className="viz-bar-value">{f.mentions}<EvidenceLinks references={f.evidence} index={index} compact /></span>
               </div>
-              <EvidenceLinks references={f.evidence} index={index} />
             </li>
           ))}
         </ol>
