@@ -3,6 +3,7 @@ import { analysesPath, readApiResponse } from "./api.js";
 import { AnalysisPanel } from "./AnalysisPanel.jsx";
 import { MediaGallery } from "./MediaGallery.jsx";
 import { SalesKitPanel } from "./SalesKitPanel.jsx";
+import { Pipeline } from "./Overview.jsx";
 import { buildEvidenceIndex, publicUrl } from "./product-detail.js";
 import "./detail.css";
 
@@ -103,6 +104,7 @@ export function ProductDetail({ analysisId, productName }) {
         </div>
         {!isFinished && !error && <progress aria-label="Analiz ilerlemesi"
           max={100} value={Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : undefined} />}
+        <Pipeline stages={snapshot?.stages} status={status} />
         {snapshot?.error?.message && <p className="search-message">{snapshot.error.message}</p>}
         {error && (
           <>

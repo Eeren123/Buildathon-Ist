@@ -8,7 +8,10 @@ export function MediaGallery({ snapshot, tab, productName, finished }) {
   const preferred = tab === "kit"
     ? gallery.find((item) => item.id === "image" && !item.reviewRequired)
     : gallery.find((item) => item.id === "original");
-  const selected = gallery.find((item) => selection?.tab === tab && selection.id === item.id) ?? preferred ?? gallery[0];
+  // If the store blocks hotlinking its photo, fall back to the generated scene instead of a broken frame.
+  const usable = (item) => item && item.url !== failedUrl;
+  const chosen = gallery.find((item) => selection?.tab === tab && selection.id === item.id);
+  const selected = chosen ?? (usable(preferred) ? preferred : gallery.find((item) => item.id === "image" && usable(item))) ?? preferred ?? gallery[0];
   const video = gallery.find((item) => item.id === "video");
   const mediaFailed = snapshot?.stages?.generating_media === "failed" ||
     snapshot?.media?.some((item) => item.mediaType === "video" && item.status === "failed");

@@ -1,5 +1,6 @@
 import { EvidenceLinks } from "./EvidenceLinks.jsx";
 import { formatPrice, publicUrl } from "./product-detail.js";
+import { KpiTiles } from "./Overview.jsx";
 import { AgentReading, ReviewList, StoreBreakdown } from "./StoreVoice.jsx";
 import { AspectChart, FeatureCharts, PriceStrip, RatingChart, SentimentChart } from "./InsightCharts.jsx";
 
@@ -113,6 +114,7 @@ export function AnalysisPanel({ snapshot, index, finished }) {
 
   return (
     <div className="detail-stack">
+      <KpiTiles snapshot={snapshot} />
       <section className="detail-section">
         <h2>Pazar fiyatı ve stok</h2>
         {market?.priceStatistics ? <PriceStrip snapshot={snapshot} /> : <PriceRange market={market} />}

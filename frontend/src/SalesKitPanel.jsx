@@ -10,6 +10,9 @@ export function SalesKitPanel({ snapshot, index, finished }) {
   const beforeAfter = originalTitle && title && originalTitle.trim() !== title.trim();
   const originalUrl = publicUrl(snapshot?.productUrl);
   const faq = decision?.faqAnswers ?? [];
+  const insights = snapshot?.customerInsights;
+  const praised = (insights?.likedRanked ?? insights?.topLiked ?? []).slice(0, 3);
+  const fixes = (insights?.complaintsRanked ?? insights?.topComplaints ?? []).slice(0, 2);
 
   return (
     <div className="detail-stack">
@@ -19,6 +22,12 @@ export function SalesKitPanel({ snapshot, index, finished }) {
           <>
             <h2>{title}</h2>
             <EvidenceLinks references={decision.recommendedTitle.evidence} index={index} />
+            {(praised.length > 0 || fixes.length > 0) && (
+              <div className="kit-signals" aria-label="Metnin dayandığı müşteri sinyalleri">
+                {praised.map((f) => <span key={`p-${f.feature}`} className="chip positive">+ {f.feature} <small>{f.mentions} yorum</small></span>)}
+                {fixes.map((f) => <span key={`c-${f.feature}`} className="chip negative">− {f.feature} <small>{f.mentions} yorum</small></span>)}
+              </div>
+            )}
           </>
         ) : (
           <>

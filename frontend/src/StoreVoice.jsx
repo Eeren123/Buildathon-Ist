@@ -16,6 +16,8 @@ export function AgentReading({ synthesis, index }) {
       {summary?.text && <p className="agent-summary">{summary.text}</p>}
       {summary?.evidence?.length > 0 && <EvidenceLinks references={summary.evidence} index={index} />}
       {comparison.length > 0 && (
+        <details className="agent-more">
+        <summary>Mağaza karşılaştırması ({comparison.length})</summary>
         <ul className="agent-points">
           {comparison.map((c, i) => (
             <li key={i}>
@@ -24,6 +26,7 @@ export function AgentReading({ synthesis, index }) {
             </li>
           ))}
         </ul>
+        </details>
       )}
     </section>
   );
@@ -82,7 +85,7 @@ function Stars({ rating }) {
 export function ReviewList({ reviews, bySource }) {
   const [store, setStore] = useState("all");
   const [sentiment, setSentiment] = useState("all");
-  const [limit, setLimit] = useState(6);
+  const [limit, setLimit] = useState(3);
   if (!reviews?.length) return null;
   const stores = (bySource ?? []).filter((s) => s.reviewCount > 0);
   const shown = filterReviews(reviews, { store, sentiment });
@@ -90,15 +93,15 @@ export function ReviewList({ reviews, bySource }) {
     <section className="review-list">
       <h3>Yorumlar ve kaynakları <span>{reviews.length} yorum</span></h3>
       <div className="review-filters" role="group" aria-label="Yorum filtresi">
-        <button type="button" className={store === "all" ? "active" : ""} onClick={() => { setStore("all"); setLimit(6); }}>Tüm mağazalar</button>
+        <button type="button" className={store === "all" ? "active" : ""} onClick={() => { setStore("all"); setLimit(3); }}>Tüm mağazalar</button>
         {stores.map((s) => (
-          <button key={s.sourceRef} type="button" className={store === s.sourceRef ? "active" : ""} onClick={() => { setStore(s.sourceRef); setLimit(6); }}>
+          <button key={s.sourceRef} type="button" className={store === s.sourceRef ? "active" : ""} onClick={() => { setStore(s.sourceRef); setLimit(3); }}>
             {s.store} <small>{s.reviewCount}</small>
           </button>
         ))}
         <span className="review-filter-sep" aria-hidden="true" />
         {["all", "positive", "neutral", "negative"].map((k) => (
-          <button key={k} type="button" className={sentiment === k ? "active" : ""} onClick={() => { setSentiment(k); setLimit(6); }}>
+          <button key={k} type="button" className={sentiment === k ? "active" : ""} onClick={() => { setSentiment(k); setLimit(3); }}>
             {k === "all" ? "Hepsi" : k === "neutral" ? "Karışık / nötr" : sentimentLabels[k]}
           </button>
         ))}
