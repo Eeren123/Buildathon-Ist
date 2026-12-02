@@ -52,18 +52,11 @@ Video seslendirmesi isteğe bağlıdır. Görsel ve video gerçek ürünün öze
 - Sponsor kredileri yarışma ürünü için kullanılır. Hesaplar başvuruda kullanılan e-posta ile açılır. Kişisel kodlar katılımcının kendi hesabında kullanılır.
 - Yönergeye göre çalışmayan, kişisel veri toplayan veya yanıltıcı içerik üreten ürünler değerlendirme dışı kalır.
 
-## 5. İki ekranlı MVP
+## 5. Ürün Bul ve ürün raporu
 
-### Onboarding
+### Ürün Bul
 
-İlk ekran satıcıya **Bu ürünle ne yapmak istiyorsunuz?** sorusunu sorar. Her iki seçenek de ürün linki girişine açılır. Seçim tarayıcı oturumunda tutulur. Kullanıcı ürün linkini gönderdiğinde frontend rolü ve linki birlikte [analiz API’sine](../contracts/analyses.openapi.yaml) iletir.
-
-| Kullanıcı seçimi | API değeri | Rapor açıldığında ilk sekme |
-| --- | --- | --- |
-| Ürünü yayına hazırla | `launch` | Satış Kiti |
-| Mevcut sayfamı iyileştir | `optimize` | Analiz |
-
-[Uygulama akışı ve frontend/backend iş bölümü](akis-ve-is-bolumu.md) rol davranışını ve ekranlar ile API uçları arasındaki geçişleri tanımlar.
+İlk ekran tek ürün adı veya URL alanı ile 15 resmî ürünün kompakt kartlarını gösterir. Ürün adı katalogla eşleştirilir. Kart seçimi veya geçerli bir ürün linki canlı analizi başlatır. Kullanıcı ürün detayına Analiz görünümünden girer. [Uygulama akışı ve frontend/backend iş bölümü](akis-ve-is-bolumu.md)
 
 ### Ürün raporu
 
@@ -72,7 +65,7 @@ Bir ürün linki tek bir rapor üretir. Kullanıcı aynı raporda **Analiz** ve 
 | Sekme | İçerik |
 | --- | --- |
 | Analiz | Ürün adı ve varyantı, canlı fiyat karşılaştırma grafiği, pazaryeri fiyat ve stok tablosu, müşteri sesi ve kaynak linkleri. Grafik istek anındaki fiyatları ve girilen ürünün fiyat konumunu gösterir. |
-| Satış Kiti | Önerilen satış fiyatı ve hesap dayanağı, yeni başlık, kısa açıklama, SSS cevabı, Önce / Sonra örneği, kullanım görseli ve kısa video. |
+| Satış Kiti | Yayın önizlemesinde önerilen satış fiyatı ve hesap dayanağı, yeni başlık, kısa açıklama, SSS cevabı, Önce / Sonra örneği, kullanım görseli ve kısa video. |
 
 - **Fiyat önerisi.** Aynı varyanta ait doğrulanmış ve stokta olan tekliflerin ortanca fiyatı kullanılır. Teklif sayısı ve kaynakları fiyatın yanında görünür. Uygun teklif bulunamazsa hesap durumu gösterilir. Bu metrik gözlenen piyasa tekliflerini temel alır.
 - **Önce / Sonra.** Ürün sayfasındaki mevcut ifade veya eksik cevap, Wiro’nun önerdiği değişiklikle yan yana gösterilir. Kart, değişikliği tetikleyen yorum veya sorunun kaynağını ve eklenmeye hazır metni içerir.
