@@ -80,17 +80,24 @@ export async function discoverSources(ctx: AgentContext, product: ResolvedProduc
   const allQueries = [...queries, ...(env.MAX_COMPETITOR_SOURCES > 0 ? competitorQueries : [])];
   const originDomain = domainOf(product.productUrl);
   const candidates = new Map<string, { title: string; snippet: string; url: string }>();
-  for (const q of allQueries) {
-    try {
-      const res = await ctx.scraper.search(q);
-      await ctx.usage.scrape({ ...res.attempt });
-      for (const r of res.results) {
-        const url = r.link.split("#")[0]!;
-        if (!candidates.has(url) && url !== product.productUrl) candidates.set(url, { title: r.title, snippet: r.snippet, url });
+  // All searches run in parallel (each takes 10–30 s); results are merged in query order so ranking stays stable.
+  const searched = await Promise.all(
+    allQueries.map(async (q) => {
+      try {
+        const res = await ctx.scraper.search(q);
+        await ctx.usage.scrape({ ...res.attempt });
+        return res.results;
+      } catch (err) {
+        if (err instanceof AppError && err.code === "SERVICE_NOT_CONFIGURED") throw err;
+        notes.push(`Search failed for one query (${err instanceof AppError ? err.code : "error"}).`);
+        return [];
       }
-    } catch (err) {
-      if (err instanceof AppError && err.code === "SERVICE_NOT_CONFIGURED") throw err;
-      notes.push(`Search failed for one query (${err instanceof AppError ? err.code : "error"}).`);
+    }),
+  );
+  for (const results of searched) {
+    for (const r of results) {
+      const url = r.link.split("#")[0]!;
+      if (!candidates.has(url) && url !== product.productUrl) candidates.set(url, { title: r.title, snippet: r.snippet, url });
     }
   }
 

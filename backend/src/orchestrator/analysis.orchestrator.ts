@@ -113,6 +113,23 @@ export class AnalysisOrchestrator {
       }
       const product = resolved.product;
 
+      // 2b. start image + video now (they take minutes) so they run in parallel with the analysis.
+      // Prompts come from a fixed fidelity-preserving template, not from the later sales copy.
+      const earlyMedia = await this.analyses.checkpoint<{ started: boolean }>(analysisId, "media_started");
+      if (!opts.skipMedia && !earlyMedia && product.imageUrl) {
+        const name = [product.brand, product.model, product.variant].filter(Boolean).join(" ") || product.title || "product";
+        const where = product.category ? `a realistic everyday setting where a ${product.category} is used` : "a realistic everyday setting where it is used";
+        await this.analyses.saveCheckpoint(analysisId, "media_started", { started: true });
+        await this.analyses.setStage(analysisId, "generating_media", "running");
+        await this.deps.enqueueMedia({
+          analysisId,
+          productImageUrl: product.imageUrl,
+          productName: name,
+          imagePrompt: `Photorealistic lifestyle photo of the ${name} placed in ${where}, soft natural light. Keep the product exactly as in the reference photo (same shape, color, materials, logos, proportions); do not add parts, text, accessories or features that are not in the photo.`,
+          videoPrompt: `A 5-second clip with a gentle, slow camera move around the unchanged ${name} in this scene. The product must stay exactly as in the photo: no new objects attached to it, no text overlays, no transformations.`,
+        });
+      }
+
       // 3. planning_research -------------------------------------------------
       let discovery = await this.analyses.checkpoint<DiscoveryResult>(analysisId, "discovery");
       if (!discovery) {
@@ -216,6 +233,10 @@ export class AnalysisOrchestrator {
       if (opts.skipMedia) {
         await this.analyses.setStage(analysisId, "generating_media", "skipped", "Media skipped for this run (evaluation).");
         await this.deps.enqueueReport(analysisId);
+      } else if (await this.analyses.checkpoint<{ started: boolean }>(analysisId, "media_started")) {
+        // Media was started early; whichever finishes last (analysis or media) triggers the report.
+        const stages = ((await this.analyses.get(analysisId))?.stages ?? {}) as Record<string, string>;
+        if (stages.generating_media === "done" || stages.generating_media === "failed") await this.deps.enqueueReport(analysisId);
       } else {
         const seller = decision?.seller ?? null;
         const cost = await this.usage.costBreakdown(analysisId);
@@ -368,6 +389,8 @@ export class AnalysisOrchestrator {
   async reportAndFinalize(analysisId: string): Promise<void> {
     const job = await this.analyses.get(analysisId);
     if (!job || ["completed", "partial", "failed"].includes(job.status)) return;
+    // Early media can finish before the analysis; the orchestrator enqueues the report again once validation is done.
+    if ((job.stages as Record<string, string>)?.validating_results !== "done") return;
     await this.analyses.setStage(analysisId, "generating_report", "running");
     const storage = getStorage();
     let reportOk = false;
