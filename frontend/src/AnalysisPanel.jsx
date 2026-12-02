@@ -1,5 +1,6 @@
 import { EvidenceLinks } from "./EvidenceLinks.jsx";
 import { formatPrice, publicUrl } from "./product-detail.js";
+import { AgentReading, ReviewList, StoreBreakdown } from "./StoreVoice.jsx";
 import { AspectChart, FeatureCharts, PriceStrip, RatingChart, SentimentChart } from "./InsightCharts.jsx";
 
 const stockLabels = {
@@ -70,6 +71,8 @@ function CustomerVoice({ insights, index, finished }) {
       <h2>Müşteri sesi</h2>
       {hasData ? (
         <div className="viz-grid">
+          <AgentReading synthesis={synthesis} index={index} />
+          <StoreBreakdown bySource={insights?.bySource} />
           <SentimentChart distribution={insights?.sentimentDistribution} />
           <RatingChart distribution={insights?.ratingDistribution} average={insights?.averageRating} />
           <AspectChart breakdown={insights?.aspectBreakdown} />
@@ -84,8 +87,9 @@ function CustomerVoice({ insights, index, finished }) {
               </li>
             ))}</ul> : <p className="detail-muted">Kaynaklarda müşteri sorusu bulunamadı.</p>}
           </section>
+          <ReviewList reviews={insights?.reviews} bySource={insights?.bySource} />
           {Number.isFinite(insights?.reviewCount) && (
-            <p className="viz-note">{insights.reviewCount} müşteri yorumu analiz edildi. Sayılar, aynı konudan bahseden farklı yorumların sayısıdır.</p>
+            <p className="viz-note">{insights.reviewCount} müşteri yorumu analiz edildi ({insights?.bySource?.length || 1} mağaza). Sayılar, aynı konudan bahseden farklı yorumların sayısıdır.</p>
           )}
         </div>
       ) : <p className="detail-muted">{finished ? "Bu analizde müşteri yorumu toplanamadı." : "Yorumlar ve sorular bekleniyor."}</p>}

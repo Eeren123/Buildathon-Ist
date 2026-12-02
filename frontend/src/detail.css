@@ -341,3 +341,41 @@
 
 .viz-tooltip { position: fixed; z-index: 30; padding: 0.35rem 0.55rem; border-radius: 6px; background: #182521; color: #fff; font-size: 0.8rem; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / 0.15); }
 [tabindex="0"].viz-bar:focus-visible, [tabindex="0"].viz-stack-seg:focus-visible, [tabindex="0"].viz-strip-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Agent reading + per-store voice + review list ---------- */
+.agent-reading { padding: 0.9rem 1rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--accent-tint, var(--surface)); }
+.agent-reading h3, .review-list h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 0.98rem; }
+.agent-reading h3 span, .review-list h3 span { color: var(--muted); font-weight: 450; font-size: 0.82rem; }
+.agent-summary { margin: 0 0 0.35rem; line-height: 1.6; }
+.agent-points { margin: 0.6rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+.agent-points p { margin: 0; line-height: 1.5; font-size: 0.9rem; }
+
+.store-rows { display: grid; gap: 0.85rem; }
+.store-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.3rem; font-size: 0.88rem; }
+.store-head span { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.store-bar-track { min-width: 4.5rem; }
+.store-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
+.chip { padding: 0.1rem 0.5rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.76rem; color: var(--ink, inherit); background: var(--surface); }
+.chip.positive { border-color: color-mix(in srgb, var(--viz-positive) 45%, var(--line)); }
+.chip.negative { border-color: color-mix(in srgb, var(--viz-negative) 45%, var(--line)); }
+
+.review-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.7rem; }
+.review-filters button, .review-more { padding: 0.28rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: inherit; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.review-filters button small { color: var(--muted); margin-left: 0.2rem; }
+.review-filters button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-tint, var(--surface)); }
+.review-filter-sep { width: 1px; height: 1.2rem; margin: 0 0.25rem; background: var(--line); }
+.review-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.review-card { padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.review-card p { margin: 0.4rem 0 0; line-height: 1.55; font-size: 0.88rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.78rem; }
+.store-badge { padding: 0.08rem 0.45rem; border-radius: 4px; background: var(--viz-track); color: inherit; font-weight: 600; text-decoration: none; }
+a.store-badge:hover { text-decoration: underline; }
+.review-stars { color: #b7791f; letter-spacing: 1px; }
+.review-stars span { color: var(--viz-grid); }
+.sentiment-tag { padding: 0.05rem 0.4rem; border-radius: 4px; border: 1px solid var(--line); }
+.sentiment-tag::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.3rem; border-radius: 2px; vertical-align: 0.05rem; }
+.sentiment-tag.positive::before { background: var(--viz-positive); }
+.sentiment-tag.negative::before { background: var(--viz-negative); }
+.sentiment-tag.neutral::before { background: var(--viz-neutral); }
+.review-ref { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.review-more { margin-top: 0.6rem; }

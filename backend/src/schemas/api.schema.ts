@@ -195,6 +195,33 @@ export const analysisResult = z
         ratingDistribution: z.object({ "1": z.number().int(), "2": z.number().int(), "3": z.number().int(), "4": z.number().int(), "5": z.number().int() }),
         averageRating: z.number().nullable().openapi({ description: "Mean star rating of collected reviews that carry a rating" }),
         reviewsBySource: z.record(z.string(), z.number().int()).openapi({ description: "Collected review count per source ref (S<n>)" }),
+        bySource: z
+          .array(
+            z.object({
+              sourceRef: z.string(),
+              store: z.string(),
+              reviewCount: z.number().int(),
+              ratedCount: z.number().int(),
+              averageRating: z.number().nullable(),
+              sentimentDistribution: z.object({ positive: z.number(), negative: z.number(), neutral: z.number(), mixed: z.number() }),
+              topLiked: z.array(z.object({ feature: z.string(), mentions: z.number().int() })),
+              topComplaints: z.array(z.object({ feature: z.string(), mentions: z.number().int() })),
+            }),
+          )
+          .openapi({ description: "Per-marketplace customer voice (backend counts), most reviews first" }),
+        reviews: z
+          .array(
+            z.object({
+              ref: z.string(),
+              sourceRef: z.string(),
+              store: z.string(),
+              url: z.string(),
+              rating: z.number().nullable(),
+              sentiment: z.enum(["positive", "negative", "neutral", "mixed"]).nullable(),
+              text: z.string(),
+            }),
+          )
+          .openapi({ description: "Collected reviews with the marketplace each came from. Anonymized text only — no reviewer names or profiles." }),
         synthesis: z
           .object({
             likedFeatures: z.array(ranked),
@@ -203,6 +230,8 @@ export const analysisResult = z
             purchaseBarriers: z.array(ranked),
             preSaleQuestions: z.array(ranked),
             customerExpectations: z.array(claim),
+            storeComparison: z.array(claim).optional(),
+            overallSummary: claim.optional(),
           })
           .nullable(),
         notes: z.array(z.string()),

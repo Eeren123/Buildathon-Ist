@@ -41,3 +41,25 @@ test("price points only use compared listings and mark the reference", () => {
   assert.ok(Math.abs(p.averageX - 50) < 0.001);
   assert.equal(pricePoints({}), null);
 });
+
+test("storeRows keeps stores with reviews and splits sentiment per store", async () => {
+  const { storeRows } = await import("../src/chart-data.js");
+  const { rows, maxReviews } = storeRows([
+    { sourceRef: "S1", store: "trendyol.com", reviewCount: 3, sentimentDistribution: { positive: 2, negative: 1, neutral: 0, mixed: 0 } },
+    { sourceRef: "S2", store: "n11.com", reviewCount: 0, sentimentDistribution: {} },
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(maxReviews, 3);
+  assert.deepEqual(rows[0].segments.map((s) => s.percent), [67, 0, 33]);
+});
+
+test("filterReviews filters by store and folds mixed into neutral", async () => {
+  const { filterReviews } = await import("../src/chart-data.js");
+  const reviews = [
+    { ref: "R1", sourceRef: "S1", sentiment: "positive" },
+    { ref: "R2", sourceRef: "S2", sentiment: "mixed" },
+    { ref: "R3", sourceRef: "S2", sentiment: "negative" },
+  ];
+  assert.deepEqual(filterReviews(reviews, { store: "S2" }).map((r) => r.ref), ["R2", "R3"]);
+  assert.deepEqual(filterReviews(reviews, { sentiment: "neutral" }).map((r) => r.ref), ["R2"]);
+});

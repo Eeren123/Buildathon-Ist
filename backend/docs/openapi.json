@@ -781,6 +781,250 @@
                   "$ref": "#/components/schemas/FeatureAggregate"
                 }
               },
+              "likedRanked": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeatureAggregate"
+                },
+                "description": "Up to 8 praised features ranked by number of distinct reviews (chart data)"
+              },
+              "complaintsRanked": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeatureAggregate"
+                },
+                "description": "Up to 8 complaints ranked by number of distinct reviews (chart data)"
+              },
+              "aspectBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "product_quality",
+                        "performance",
+                        "durability",
+                        "ease_of_use",
+                        "design",
+                        "price_performance",
+                        "battery_power",
+                        "customer_support",
+                        "delivery_experience",
+                        "installation_setup",
+                        "reliability",
+                        "other"
+                      ]
+                    },
+                    "positive": {
+                      "type": "integer"
+                    },
+                    "negative": {
+                      "type": "integer"
+                    },
+                    "neutral": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "category",
+                    "positive",
+                    "negative",
+                    "neutral"
+                  ]
+                },
+                "description": "Aspect mentions per category and polarity, most-mentioned first (chart data)"
+              },
+              "ratingDistribution": {
+                "type": "object",
+                "properties": {
+                  "1": {
+                    "type": "integer"
+                  },
+                  "2": {
+                    "type": "integer"
+                  },
+                  "3": {
+                    "type": "integer"
+                  },
+                  "4": {
+                    "type": "integer"
+                  },
+                  "5": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ]
+              },
+              "averageRating": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Mean star rating of collected reviews that carry a rating"
+              },
+              "reviewsBySource": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "Collected review count per source ref (S<n>)"
+              },
+              "bySource": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sourceRef": {
+                      "type": "string"
+                    },
+                    "store": {
+                      "type": "string"
+                    },
+                    "reviewCount": {
+                      "type": "integer"
+                    },
+                    "ratedCount": {
+                      "type": "integer"
+                    },
+                    "averageRating": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sentimentDistribution": {
+                      "type": "object",
+                      "properties": {
+                        "positive": {
+                          "type": "number"
+                        },
+                        "negative": {
+                          "type": "number"
+                        },
+                        "neutral": {
+                          "type": "number"
+                        },
+                        "mixed": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "positive",
+                        "negative",
+                        "neutral",
+                        "mixed"
+                      ]
+                    },
+                    "topLiked": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string"
+                          },
+                          "mentions": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "mentions"
+                        ]
+                      }
+                    },
+                    "topComplaints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string"
+                          },
+                          "mentions": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "mentions"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "sourceRef",
+                    "store",
+                    "reviewCount",
+                    "ratedCount",
+                    "averageRating",
+                    "sentimentDistribution",
+                    "topLiked",
+                    "topComplaints"
+                  ]
+                },
+                "description": "Per-marketplace customer voice (backend counts), most reviews first"
+              },
+              "reviews": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "sourceRef": {
+                      "type": "string"
+                    },
+                    "store": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "rating": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sentiment": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "positive",
+                        "negative",
+                        "neutral",
+                        "mixed",
+                        null
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "sourceRef",
+                    "store",
+                    "url",
+                    "rating",
+                    "sentiment",
+                    "text"
+                  ]
+                },
+                "description": "Collected reviews with the marketplace each came from. Anonymized text only — no reviewer names or profiles."
+              },
               "synthesis": {
                 "type": [
                   "object",
@@ -822,6 +1066,15 @@
                     "items": {
                       "$ref": "#/components/schemas/Claim"
                     }
+                  },
+                  "storeComparison": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  },
+                  "overallSummary": {
+                    "$ref": "#/components/schemas/Claim"
                   }
                 },
                 "required": [
@@ -847,6 +1100,14 @@
               "topLiked",
               "topComplaints",
               "recurringProblems",
+              "likedRanked",
+              "complaintsRanked",
+              "aspectBreakdown",
+              "ratingDistribution",
+              "averageRating",
+              "reviewsBySource",
+              "bySource",
+              "reviews",
               "synthesis",
               "notes"
             ]

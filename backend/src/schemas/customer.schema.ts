@@ -27,5 +27,9 @@ export const customerSynthesis = z.object({
   purchaseBarriers: z.array(rankedClaim),
   preSaleQuestions: z.array(rankedClaim),
   customerExpectations: z.array(claim),
+  /** How the voice differs between marketplaces (e.g. packaging complaints concentrated on one store). */
+  storeComparison: z.array(claim),
+  /** One-paragraph overall reading of all stores together. */
+  overallSummary: claim,
 });
 export type CustomerSynthesis = z.infer<typeof customerSynthesis>;

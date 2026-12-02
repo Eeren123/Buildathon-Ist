@@ -12,6 +12,7 @@ import { contentHash, type ExtractedPage } from "../services/extraction.service"
 import { resolveProduct } from "../services/product.service";
 import { renderPdf, renderReportHtml } from "../services/report.service";
 import type { ScrapeClient } from "../services/scrape.service";
+import { harvestReviews } from "../services/review-harvester.service";
 import { buildDataset, collectSources, discoverSources, type CollectedPage, type DiscoveryResult } from "../services/source-planner.service";
 import { getStorage } from "../services/storage.service";
 import { confidenceScore, dropUnverifiedArrayItems, groundClaims, unsupportedNumbers, type GroundingReport } from "../services/validation.service";
@@ -157,9 +158,15 @@ export class AnalysisOrchestrator {
             failureReason: null,
             scrapeMethod: resolved.method,
           },
-          page: { ...resolved.page, text: "" },
+          page: { ...resolved.page, text: "", reviews: [...resolved.page.reviews] },
         };
-        const all = [origin, ...pages.map((p) => ({ source: p.source, page: p.page ? { ...p.page, text: "" } : null }))];
+        const all = [origin, ...pages.map((p) => ({ source: p.source, page: p.page ? { ...p.page, text: "", reviews: [...p.page.reviews] } : null }))];
+        // Pull each store's own review page (Trendyol /yorumlar, Hepsiburada -yorumlari, Amazon) so the
+        // customer voice is built from several marketplaces, each review tagged with its source.
+        const harvest = await harvestReviews(ctx, all);
+        for (const h of harvest.filter((x) => x.status === "failed")) {
+          ctx.warn("REVIEW_PAGE_FAILED", `Review page of ${h.store} could not be fetched; reviews on its product page were still used.`);
+        }
         const ds = buildDataset({ product, pages: all });
         data = { product, ...ds, searchQueries: discovery.queries, discoveryNotes: discovery.notes };
         await this.analyses.saveCheckpoint(analysisId, "collected", data);
@@ -190,7 +197,7 @@ export class AnalysisOrchestrator {
         });
       });
       const customerP = this.stageOnce(analysisId, "analyzing_customer", "customer", async () => {
-        const res = await runCustomerAgent(ctx, productName, data!.reviews, data!.questions);
+        const res = await runCustomerAgent(ctx, productName, data!.reviews, data!.questions, Object.fromEntries(data!.sources.map((s) => [s.ref, s.name])));
         await this.products.saveReviewLabels(analysisId, res.labels);
         return res;
       });

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "../../generated/prisma/client";
-import type { CustomerAggregates, FeatureAggregate } from "../agents/customer.agent";
+import type { CustomerAggregates, FeatureAggregate, SourceVoice } from "../agents/customer.agent";
 import type { MarketStats } from "../agents/market.agent";
 import type { CustomerSynthesis } from "../schemas/customer.schema";
 import type { MarketCommentary } from "../schemas/market.schema";
@@ -83,6 +83,8 @@ export interface AnalysisView {
     ratingDistribution: Record<"1" | "2" | "3" | "4" | "5", number>;
     averageRating: number | null;
     reviewsBySource: Record<string, number>;
+    bySource: SourceVoice[];
+    reviews: { ref: string; sourceRef: string; store: string; url: string; rating: number | null; sentiment: string | null; text: string }[];
     synthesis: CustomerSynthesis | null;
     notes: string[];
   } | null;
@@ -116,7 +118,7 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
   if (!job) return null;
   const cp = (job.checkpoints ?? {}) as Record<string, unknown>;
   const collected = cp.collected as
-    | { product?: Record<string, unknown>; reviews?: { ref: string; sourceRef: string; rating: number | null }[]; questions?: { ref: string; sourceRef: string }[] }
+    | { product?: Record<string, unknown>; reviews?: { ref: string; sourceRef: string; rating: number | null; text: string }[]; questions?: { ref: string; sourceRef: string }[] }
     | undefined;
   const resolved = collected?.product;
   const evidenceSources: Record<string, string> = {};
@@ -224,6 +226,19 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
           ratingDistribution,
           averageRating,
           reviewsBySource,
+          bySource: customer.aggregates.bySource ?? [],
+          reviews: (collected?.reviews ?? []).slice(0, 300).map((r) => {
+            const src = job.sources.find((s) => s.ref === r.sourceRef);
+            return {
+              ref: r.ref,
+              sourceRef: r.sourceRef,
+              store: src?.sourceName ?? r.sourceRef,
+              url: src ? (src.resolvedUrl ?? src.sourceUrl) : "",
+              rating: typeof r.rating === "number" ? r.rating : null,
+              sentiment: customer.aggregates.reviewSentiment?.[r.ref] ?? null,
+              text: r.text,
+            };
+          }),
           synthesis: customer.synthesis,
           notes: customer.notes,
         }

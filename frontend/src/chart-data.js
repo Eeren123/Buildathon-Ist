@@ -75,3 +75,19 @@ export function pricePoints(snapshot) {
     averageX: x(stats.average),
   };
 }
+
+/** One row per marketplace: volume, stars and the sentiment split as a share of that store's reviews. */
+export function storeRows(bySource) {
+  const rows = (bySource ?? []).filter((s) => s.reviewCount > 0).map((s) => {
+    const { segments } = sentimentSegments(s.sentimentDistribution);
+    return { ...s, segments };
+  });
+  const maxReviews = Math.max(1, ...rows.map((r) => r.reviewCount));
+  return { rows, maxReviews };
+}
+
+/** Reviews filtered by store and sentiment bucket ("positive" | "neutral" | "negative"). */
+export function filterReviews(reviews, { store = "all", sentiment = "all" } = {}) {
+  const bucket = (s) => (s === "mixed" || s === "neutral" ? "neutral" : s);
+  return (reviews ?? []).filter((r) => (store === "all" || r.sourceRef === store) && (sentiment === "all" || bucket(r.sentiment) === sentiment));
+}

@@ -61,6 +61,12 @@ describe("Seller flow", () => {
     expect(v.customerInsights!.reviewsBySource).toEqual({ S1: 2, S2: 2 });
     expect(v.customerInsights!.aspectBreakdown[0]).toMatchObject({ category: "performance", negative: 2 });
     expect(v.customerInsights!.likedRanked.map((f) => f.feature)).toContain("batarya ömrü");
+    // every review is shown with the store it came from; the agent compares stores
+    expect(v.customerInsights!.bySource.map((b) => [b.sourceRef, b.reviewCount])).toEqual([["S1", 2], ["S2", 2]]);
+    expect(v.customerInsights!.reviews).toHaveLength(4);
+    expect(v.customerInsights!.reviews[0]).toMatchObject({ ref: "R1", sourceRef: "S1", sentiment: expect.any(String) });
+    expect(v.customerInsights!.reviews.every((r) => r.store && r.url)).toBe(true);
+    expect(v.customerInsights!.synthesis!.storeComparison!.length).toBeGreaterThan(0);
 
     // grounding: invented refs are removed; unverified items dropped
     const decision = v.decision as Record<string, unknown>;

@@ -50,6 +50,8 @@ export const defaultHandlers: Record<string, (req: JsonCallRequest<unknown>) => 
     purchaseBarriers: [{ title: "Şarj aleti yok", detail: "Kutudan şarj aleti çıkmıyor", evidence: ["Q1"] }],
     preSaleQuestions: [{ title: "Şarj aleti", detail: "Kutuda şarj aleti var mı?", evidence: ["Q1"] }],
     customerExpectations: [{ text: "Uzun pil ömrü bekleniyor", evidence: ["R1"] }],
+    storeComparison: [{ text: "İki mağazada da gece kamerası şikâyeti var", evidence: ["R2", "R3"] }],
+    overallSummary: { text: "Pil ömrü övülüyor, gece kamerası eleştiriliyor.", evidence: ["R1", "R2"] },
   }),
   market_commentary: () => ({
     pricePositionSummary: { text: "Referans ilan en yüksek fiyatlı ilan.", evidence: ["STAT:reference_position", "L1"] },

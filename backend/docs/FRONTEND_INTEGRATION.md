@@ -56,7 +56,7 @@ validating_results → generating_media (yalnızca seller) → generating_report
 | `sources[]` | `ref` (S1…), mağaza, URL, tür (`origin/same_product/competitor`), `capturedAt`, durum |
 | `listings[]` | `ref` (L1…), mağaza, fiyat, para birimi, stok, `variantMatchStatus` |
 | `marketAnalysis` | `priceStatistics` (min/max/ortalama/medyan — backend hesaplar), `referencePosition`, `excludedListings`, `commentary` |
-| `customerInsights` | `topLiked`, `topComplaints` (yorum sayılarıyla), `sentimentDistribution`, `synthesis` (soru/engeller) |
+| `customerInsights` | `topLiked`, `topComplaints` (yorum sayılarıyla), `sentimentDistribution`, `synthesis` (soru/engeller, `storeComparison`: mağazalar arası fark, `overallSummary`: ajanın genel yorumu). Grafik verisi: `likedRanked`, `complaintsRanked`, `aspectBreakdown`, `ratingDistribution`, `averageRating`. Çok kaynaklı yorum: `bySource[]` (mağaza başına yorum sayısı, ortalama yıldız, duygu dağılımı, öne çıkan artı/eksi) ve `reviews[]` (her yorum: `store`, `url`, `rating`, `sentiment`, `text` — kullanıcı adı yok) |
 | `decision` | `marketPosition`, `competitorAnalysis`, `purchaseBarriers`, `salesOpportunities`, `recommendedTitle`, `recommendedDescription`, `faqAnswers`, `commercialRecommendations`, `contentStrategy`, `copyValidation` |
 | `media[]` | seller: `image` + `video` (`mediaUrl`, `thumbnailUrl`, `durationSeconds`, `fidelityFlag`) |
 | `report` | `pdfUrl`, `htmlUrl` (hazır değilse `null`) |
