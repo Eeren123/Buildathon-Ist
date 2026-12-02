@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Queue } from "bullmq";
 import { createRedis } from "../config/redis";
 
@@ -26,7 +27,9 @@ export async function enqueueAnalysis(analysisId: string): Promise<void> {
 }
 
 export async function enqueueReport(analysisId: string): Promise<void> {
-  await getAnalysisQueue().add("report", { analysisId }, { jobId: `report-${analysisId}` });
+  // Unique id per request: media and analysis may each ask for the report (whichever finishes last wins);
+  // reportAndFinalize itself is idempotent (it returns early until validation is done / once finished).
+  await getAnalysisQueue().add("report", { analysisId }, { jobId: `report-${analysisId}-${randomUUID()}` });
 }
 
 export async function closeAnalysisQueue(): Promise<void> {
