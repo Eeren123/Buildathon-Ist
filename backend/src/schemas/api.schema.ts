@@ -254,6 +254,7 @@ export const analysisResult = z
         status: z.enum(["pending", "in_queue", "in_progress", "completed", "failed", "reused"]),
         model: z.string(),
         mediaUrl: z.string().nullable(),
+        providerUrl: z.string().nullable().openapi({ description: "Public file URL at the media provider (fal)" }),
         thumbnailUrl: z.string().nullable(),
         durationSeconds: z.number().nullable(),
         fidelityFlag: z.enum(["consistent", "review_required", "not_checked"]).nullable(),

@@ -95,6 +95,8 @@ export interface AnalysisView {
     status: string;
     model: string;
     mediaUrl: string | null;
+    /** Public file URL at the media provider (fal), usable outside this server (e.g. in the PDF). */
+    providerUrl: string | null;
     thumbnailUrl: string | null;
     durationSeconds: number | null;
     fidelityFlag: string | null;
@@ -252,6 +254,7 @@ export async function buildAnalysisView(db: PrismaClient, id: string): Promise<A
         status: m.status,
         model: m.model,
         mediaUrl: m.mediaUrl,
+        providerUrl: m.providerUrl && /^https:\/\//.test(m.providerUrl) ? m.providerUrl : null,
         thumbnailUrl: m.thumbnailUrl,
         durationSeconds: m.durationSeconds === null ? null : Number(m.durationSeconds),
         fidelityFlag: m.fidelityFlag,

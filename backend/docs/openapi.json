@@ -958,6 +958,49 @@
                           "mentions"
                         ]
                       }
+                    },
+                    "storeTotalRatings": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "All ratings the store shows for this product (not only the analyzed texts)"
+                    },
+                    "storeAverageRating": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "storeStarCounts": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "1": {
+                          "type": "integer"
+                        },
+                        "2": {
+                          "type": "integer"
+                        },
+                        "3": {
+                          "type": "integer"
+                        },
+                        "4": {
+                          "type": "integer"
+                        },
+                        "5": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "1",
+                        "2",
+                        "3",
+                        "4",
+                        "5"
+                      ]
                     }
                   },
                   "required": [
@@ -968,7 +1011,10 @@
                     "averageRating",
                     "sentimentDistribution",
                     "topLiked",
-                    "topComplaints"
+                    "topComplaints",
+                    "storeTotalRatings",
+                    "storeAverageRating",
+                    "storeStarCounts"
                   ]
                 },
                 "description": "Per-marketplace customer voice (backend counts), most reviews first"
@@ -1155,6 +1201,13 @@
                     "null"
                   ]
                 },
+                "providerUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Public file URL at the media provider (fal)"
+                },
                 "thumbnailUrl": {
                   "type": [
                     "string",
@@ -1206,6 +1259,7 @@
                 "status",
                 "model",
                 "mediaUrl",
+                "providerUrl",
                 "thumbnailUrl",
                 "durationSeconds",
                 "fidelityFlag",

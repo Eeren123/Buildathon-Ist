@@ -27,11 +27,31 @@ const safeHref = (u: string | null | undefined): string => {
   }
 };
 
-const ev = (ids: unknown) => (Array.isArray(ids) && ids.length ? `<span class="ev">[${ids.map(esc).join(", ")}]</span>` : "");
+type Ev = (ids: unknown) => string;
+
+/** Source trail: every evidence id (S/L/R/Q) is resolved to the page it came from and printed as a link. */
+function makeEv(view: AnalysisView): Ev {
+  const sources = new Map((view.sources ?? []).map((s) => [s.ref, s]));
+  const listingSource = new Map((view.listings ?? []).map((l) => [l.ref, l.sourceRef]));
+  const toSource = (ref: string): string | undefined =>
+    ref.startsWith("S") ? ref : ref.startsWith("L") ? listingSource.get(ref) : view.evidenceSources?.[ref];
+  return (ids) => {
+    if (!Array.isArray(ids) || !ids.length) return "";
+    const seen = new Set<string>();
+    const links: string[] = [];
+    for (const id of ids) {
+      const src = sources.get(toSource(String(id)) ?? "");
+      if (!src || seen.has(src.ref)) continue;
+      seen.add(src.ref);
+      links.push(`<a href="${safeHref(src.url)}">${esc(src.name)}</a>`);
+    }
+    return links.length ? `<span class="ev">Kaynak: ${links.join(", ")}</span>` : "";
+  };
+}
 const money = (n: number | null | undefined, c: string | null | undefined) => (n === null || n === undefined ? "—" : `${n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(c ?? "")}`);
 
 type Item = { title?: string; detail?: string; text?: string; evidence?: string[]; question?: string; answer?: string };
-const list = (items: Item[] | undefined, empty = "Yeterli kanıt bulunamadı.") =>
+const makeList = (ev: Ev) => (items: Item[] | undefined, empty = "Yeterli kanıt bulunamadı.") =>
   items && items.length
     ? `<ul>${items
         .map((i) => `<li>${i.title ? `<b>${esc(i.title)}</b> — ` : ""}${esc(i.detail ?? i.text ?? "")}${i.question ? `<b>${esc(i.question)}</b><br>${esc(i.answer)}` : ""} ${ev(i.evidence)}</li>`)
@@ -44,6 +64,8 @@ export function renderReportHtml(view: AnalysisView, opts: { coverDataUri?: stri
   const c = view.customerInsights;
   const d = view.decision as Record<string, unknown> | null;
   const title = "Satış Kiti";
+  const ev = makeEv(view);
+  const list = makeList(ev);
   const stats = m?.priceStatistics;
 
   const listingRows = (view.listings ?? [])
@@ -74,8 +96,8 @@ export function renderReportHtml(view: AnalysisView, opts: { coverDataUri?: stri
   const image = media.find((x) => x.mediaType === "image" && x.status !== "failed");
   const video = media.find((x) => x.mediaType === "video" && x.status !== "failed");
   const mediaHtml = `<h2>Medya</h2>
-        ${image?.mediaUrl ? `<p><b>Kullanım sahnesi:</b> <a href="${safeHref(absolute(image.mediaUrl))}">görseli aç</a>${image.fidelityFlag === "review_required" ? ' <span class="warn">(manuel kontrol önerilir)</span>' : ""}</p>${opts.coverDataUri && /^data:image\/(png|jpeg|webp);base64,/.test(opts.coverDataUri) ? `<img class="cover" src="${opts.coverDataUri}">` : ""}` : '<p class="muted">Görsel üretilemedi.</p>'}
-        ${video?.mediaUrl ? `<p><b>Tanıtım videosu (${esc(video.durationSeconds)} sn):</b> <a href="${safeHref(absolute(video.mediaUrl))}">${esc(absolute(video.mediaUrl))}</a><br><b>Video kapak görseli:</b> yukarıdaki kullanım sahnesi.</p>` : '<p class="muted">Video üretilemedi.</p>'}`;
+        ${image?.mediaUrl ? `<p><b>Kullanım sahnesi:</b> <a href="${safeHref(publicMedia(image))}">görseli aç</a>${image.fidelityFlag === "review_required" ? ' <span class="warn">(manuel kontrol önerilir)</span>' : ""}</p>${opts.coverDataUri && /^data:image\/(png|jpeg|webp);base64,/.test(opts.coverDataUri) ? `<img class="cover" src="${opts.coverDataUri}">` : ""}` : '<p class="muted">Görsel üretilemedi.</p>'}
+        ${video?.mediaUrl ? `<p><b>Tanıtım videosu (${esc(video.durationSeconds)} sn):</b> <a href="${safeHref(publicMedia(video))}">${esc(publicMedia(video))}</a><br><b>Video kapak görseli:</b> yukarıdaki kullanım sahnesi.</p>` : '<p class="muted">Video üretilemedi.</p>'}`;
 
   const sources = (view.sources ?? [])
     .map((s) => `<li>${esc(s.ref)} — ${esc(s.name)} (${esc(s.type)}, ${esc(s.status)}${s.capturedAt ? `, ${esc(s.capturedAt)}` : ""}): <a href="${safeHref(s.url)}">${esc(s.url)}</a></li>`)
@@ -109,6 +131,13 @@ ${mediaHtml}
 ${view.warnings?.length ? `<ul>${view.warnings.map((w) => `<li class="warn">${esc(w.message)}</li>`).join("")}</ul>` : ""}
 <h2>Kaynaklar</h2><ul>${sources}</ul>
 </body></html>`;
+}
+
+/** A link that works outside this server: our public URL when deployed, otherwise the provider's public file URL. */
+function publicMedia(m: { mediaUrl: string | null; providerUrl?: string | null }): string | null {
+  const own = absolute(m.mediaUrl);
+  if (own && /^https?:\/\//.test(own)) return own;
+  return m.providerUrl ?? own;
 }
 
 function absolute(u: string | null | undefined): string | null {
