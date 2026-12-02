@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { analysesPath, isAnalysisId } from "../src/api.js";
-import { getAnalysis, startAnalysis } from "./analysis-proxy.mjs";
+import { analysisReadRoute, analysesPath } from "../src/api.js";
+import { getAnalysis, getAnalysisFile, startAnalysis } from "./analysis-proxy.mjs";
 
 const maxBodyBytes = 16 * 1024;
 
@@ -30,9 +30,8 @@ export function createAnalysisMiddleware(config) {
   return async (incoming, outgoing, next) => {
     const pathname = incoming.url?.split("?")[0] ?? "";
     const createsAnalysis = pathname === analysesPath && incoming.method === "POST";
-    const analysisId = pathname.startsWith(`${analysesPath}/`) ? pathname.slice(analysesPath.length + 1) : "";
-    const readsAnalysis = isAnalysisId(analysisId) && incoming.method === "GET";
-    if (!createsAnalysis && !readsAnalysis) return next();
+    const readRoute = incoming.method === "GET" ? analysisReadRoute(pathname) : null;
+    if (!createsAnalysis && !readRoute) return next();
 
     const abort = new AbortController();
     outgoing.once("close", () => abort.abort());
@@ -47,13 +46,17 @@ export function createAnalysisMiddleware(config) {
       const headers = new Headers();
       const idempotencyKey = incoming.headers["idempotency-key"];
       if (typeof idempotencyKey === "string") headers.set("Idempotency-Key", idempotencyKey);
+      if (typeof incoming.headers.range === "string") headers.set("Range", incoming.headers.range);
       const request = new Request(`http://localhost${pathname}`, {
         method: incoming.method,
         headers,
         body,
         signal: abort.signal,
       });
-      const response = createsAnalysis ? await startAnalysis(request, config) : await getAnalysis(request, analysisId, config);
+      let response;
+      if (createsAnalysis) response = await startAnalysis(request, config);
+      else if (readRoute === "analysis") response = await getAnalysis(request, pathname.slice(analysesPath.length + 1), config);
+      else response = await getAnalysisFile(request, pathname, config);
 
       outgoing.writeHead(response.status, Object.fromEntries(response.headers));
       if (response.body) await pipeline(Readable.fromWeb(response.body), outgoing);

@@ -1,6 +1,6 @@
 # Context.io uygulama akışı ve iş bölümü
 
-[Yarışma gereksinimleri](yarisma-gereksinimleri.md) zorunlu kapsamı tanımlar. Uygulama, [backend OpenAPI sözleşmesini](../backend/docs/openapi.json) esas alır.
+[Yarışma gereksinimleri](yarisma-gereksinimleri.md) zorunlu kapsamı tanımlar. Uygulama, [backend OpenAPI sözleşmesini](../backend/docs/openapi.json) esas alır. Ürün detayı için açık entegrasyon maddeleri [backend devir notlarında](backend-devir-notlari.md) yer alır.
 
 ## Ürün Bul
 
@@ -32,8 +32,8 @@ flowchart TD
 | Ürün seçimi | Resmî 15 ürünü gösterir, ad ve kategori filtresini uygular, seçilen URL’yi alır. | Gönderilen ürün URL’sini doğrular. |
 | `POST /api/v1/analyses` | Sunucu bağlantısı `role: "seller"`, ürün linki, Türkçe ve TRY tercihlerini iletir. Analiz anahtarı sunucu tarafında kalır. | Kullanım limitini uygular, canlı işi başlatır, `202` ve `analysisId` döner. |
 | `GET /api/v1/analyses/{id}` | Analiz görünümü canlı durumu ve ilerlemeyi gösterir. | Aşamaları ve hazır olan kısmi sonuçları sunar. |
-| `GET /api/v1/analyses/{id}/report` | Ürün detayı aşamasında PDF indirme eylemine bağlanır. | Hazır Satış Kiti PDF’ini döndürür. |
+| `GET /api/v1/analyses/{id}/report` | `report.pdfUrl` geldiğinde PDF indirme eylemini etkinleştirir. | Hazır Satış Kiti PDF’ini döndürür. |
 
 ## Ürün detayı
 
-Sonraki aşamada varsayılan **Analiz** görünümü canlı fiyat, stok, müşteri sesi ve kaynakları gösterir. **Satış Kiti**, hazırlanan başlık, kısa açıklama, fiyat önerisi, SSS, görsel ve videoyu bir yayın önizlemesinde sunar. Her iki görünüm aynı analizi ve PDF’i kullanır.
+Varsayılan **Analiz** görünümü canlı fiyat, stok, müşteri sesi ve kaynakları gösterir. **Satış Kiti**, hazırlanan başlık, kısa açıklama, fiyat önerisi, SSS, görsel ve videoyu bir yayın önizlemesinde sunar. Her iki görünüm aynı sol galeriyi, analizi ve PDF’i kullanır.

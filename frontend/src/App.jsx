@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { isAnalysisId } from "./api.js";
 import { ProductFinder } from "./ProductFinder.jsx";
-import { AnalysisHandoff } from "./AnalysisHandoff.jsx";
+import { ProductDetail } from "./ProductDetail.jsx";
 
 function currentReport() {
   const analysisId = window.location.pathname.match(/^\/rapor\/([^/]+)\/?$/)?.[1];
@@ -34,7 +34,7 @@ export function App() {
           </a>
         </div>
       </header>
-      {report ? <AnalysisHandoff key={report.analysisId} {...report} /> : <ProductFinder onAnalysisStarted={openReport} />}
+      {report ? <ProductDetail key={report.analysisId} {...report} /> : <ProductFinder onAnalysisStarted={openReport} />}
     </>
   );
 }

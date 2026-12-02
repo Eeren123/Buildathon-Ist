@@ -6,6 +6,16 @@ export function isAnalysisId(value) {
   return typeof value === "string" && analysisIdPattern.test(value);
 }
 
+export function analysisReadRoute(pathname) {
+  if (!pathname.startsWith(`${analysesPath}/`)) return null;
+  const parts = pathname.slice(analysesPath.length + 1).split("/");
+  if (!isAnalysisId(parts[0])) return null;
+  if (parts.length === 1) return "analysis";
+  if (parts.length === 2 && parts[1] === "report") return "pdf";
+  if (parts.length === 4 && parts[1] === "media" && isAnalysisId(parts[2]) && parts[3] === "content") return "media";
+  return null;
+}
+
 export async function readApiResponse(response) {
   const body = await response.json().catch(() => null);
 

@@ -213,8 +213,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   padding-bottom: 0.25rem;
 }
 
-.catalog-heading h2,
-.analysis-handoff h2 {
+.catalog-heading h2 {
   margin: 0;
   font-size: 1.22rem;
   font-weight: 720;
@@ -343,8 +342,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.empty-state,
-.analysis-handoff {
+.empty-state {
   padding: 1.35rem;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -354,12 +352,6 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .empty-state h3 { margin: 0 0 0.35rem; font-size: 1rem; }
 .empty-state p { margin: 0; color: var(--muted); line-height: 1.5; }
 .back-link { display: inline-flex; gap: 0.5rem; margin-bottom: 1.25rem; color: var(--accent); text-underline-offset: 0.2rem; font-weight: 650; }
-.report-intro h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
-.analysis-handoff { max-width: 42rem; }
-.analysis-status { line-height: 1.5; }
-.analysis-handoff progress { width: 100%; accent-color: var(--accent); }
-.analysis-handoff .category-button { margin-top: 0.75rem; }
-
 @media (max-width: 56rem) {
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

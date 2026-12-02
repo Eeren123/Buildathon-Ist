@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAnalysis, startAnalysis } from "../server/analysis-proxy.mjs";
+import { getAnalysis, getAnalysisFile, startAnalysis } from "../server/analysis-proxy.mjs";
 
 const config = { backendOrigin: "http://127.0.0.1:3000", apiKey: "fixture-server-token" };
 const productUrl = "https://shop.example/product";
@@ -94,4 +94,44 @@ test("the bridge reads progress from the authenticated analysis endpoint", async
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), snapshot);
+});
+
+test("the bridge streams an authenticated PDF and preserves its filename", async () => {
+  const id = "e5647855-62a9-4abe-b380-f74de9a0206d";
+  const path = `/api/v1/analyses/${id}/report`;
+  const response = await getAnalysisFile(new Request(`http://127.0.0.1:4173${path}`), path, config,
+    async (url, options) => {
+      assert.equal(url.pathname, path);
+      assert.equal(options.headers.get("Authorization"), "Bearer fixture-server-token");
+      assert.equal(options.headers.get("Accept"), "application/pdf");
+      return new Response("%PDF fixture", {
+        headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="satis-kiti.pdf"' },
+      });
+    });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Disposition"), 'attachment; filename="satis-kiti.pdf"');
+  assert.equal(await response.text(), "%PDF fixture");
+});
+
+test("the bridge forwards a media byte range and rejects unrelated paths", async () => {
+  const id = "e5647855-62a9-4abe-b380-f74de9a0206d";
+  const mediaId = "69f1adde-bdc0-43b5-a023-3ae7738b08c0";
+  const path = `/api/v1/analyses/${id}/media/${mediaId}/content`;
+  const request = new Request(`http://127.0.0.1:4173${path}`, { headers: { Range: "bytes=0-4" } });
+  const response = await getAnalysisFile(request, path, config, async (url, options) => {
+    assert.equal(url.pathname, path);
+    assert.equal(options.headers.get("Range"), "bytes=0-4");
+    return new Response("video", {
+      status: 206,
+      headers: { "Content-Type": "video/mp4", "Content-Range": "bytes 0-4/50", "Accept-Ranges": "bytes" },
+    });
+  });
+  const blocked = await getAnalysisFile(request, `/api/v1/analyses/${id}/metrics`, config,
+    async () => assert.fail("This path should not be forwarded."));
+
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("Content-Range"), "bytes 0-4/50");
+  assert.equal(await response.text(), "video");
+  assert.equal(blocked.status, 404);
 });
